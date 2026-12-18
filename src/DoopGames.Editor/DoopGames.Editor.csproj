@@ -4,6 +4,7 @@
     <RootNamespace>DoopGames.Editor</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>doopGames</AssemblyName>
+    <PlayerProject>$(MSBuildThisFileDirectory)..\DoopGames.Player\DoopGames.Player.csproj</PlayerProject>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DoopGames.Engine\DoopGames.Engine.csproj" />
@@ -14,4 +15,27 @@
     <!-- Roslyn: compiles the project's C# scripts so they hot-reload in the editor -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
   </ItemGroup>
+
+  <!--
+    File > Build Game copies a ready-built player out of the editor's "Player" folder.
+    These targets build the player and put it there (on build and on publish).
+  -->
+  <Target Name="BundlePlayer" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(PlayerProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="$(PlayerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="_DoopPlayerTarget" />
+    </MSBuild>
+    <PropertyGroup>
+      <_DoopPlayerDir>@(_DoopPlayerTarget->'%(RootDir)%(Directory)')</_DoopPlayerDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DoopPlayerFile Include="$(_DoopPlayerDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DoopPlayerFile)" DestinationFiles="@(_DoopPlayerFile->'$(OutDir)Player\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishPlayer" AfterTargets="Publish">
+    <MSBuild Projects="$(PlayerProject)" Targets="Publish"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))Player/" />
+  </Target>
 </Project>

@@ -32,6 +32,7 @@ public sealed class EditorApp : Game
     private readonly NameDialog _nameDialog = new();
     private readonly GuideWindow _guide = new();
     private ProjectSettingsWindow _projectSettings = null!;
+    private BuildWindow _build = null!;
     private WelcomeScreen _welcome = null!;
 
     private bool _resetLayout;
@@ -86,6 +87,7 @@ public sealed class EditorApp : Game
         _console = new ConsolePanel(_ctx);
         _panels = new Panel[] { _hierarchy, _sceneView, _gameView, _inspector, _assets, _console };
         _projectSettings = new ProjectSettingsWindow(_ctx);
+        _build = new BuildWindow(_ctx, _folderBrowser, dir => _assets.OpenExternally(dir));
         _welcome = new WelcomeScreen(_ctx, _folderBrowser) { SamplesDirectory = FindSamples() };
         _ctx.SceneOpened += () => _sceneView.FrameWhenReady();
 
@@ -249,6 +251,7 @@ public sealed class EditorApp : Game
         }
 
         _projectSettings.Draw();
+        _build.Draw();
         _guide.Draw();
         _folderBrowser.Draw();
         _nameDialog.Draw();
@@ -304,7 +307,7 @@ public sealed class EditorApp : Game
                 foreach (var f in Directory.EnumerateFiles(_ctx.Project!.Directory, "*.scene", SearchOption.AllDirectories).Order())
                 {
                     var rel = _ctx.Project.ToRelative(f);
-                    if (rel.StartsWith("Library")) continue;
+                    if (DoopProject.IsGeneratedPath(rel)) continue;
                     if (ImGui.MenuItem(rel, null, rel == _ctx.ScenePath)) _ctx.OpenScene(rel);
                 }
                 ImGui.EndMenu();
@@ -313,6 +316,7 @@ public sealed class EditorApp : Game
             if (ImGui.MenuItem("Save Scene As...", "Ctrl+Shift+S", false, hasProject && !_ctx.IsPlaying)) SaveAs();
             ImGui.Separator();
             if (ImGui.MenuItem("Project Settings...", null, false, hasProject)) _projectSettings.Open = true;
+            if (ImGui.MenuItem("Build Game...", "Ctrl+B", false, hasProject)) _build.Show();
             if (ImGui.MenuItem("Close Project", null, false, hasProject)) _ctx.CloseProject();
             ImGui.Separator();
             if (ImGui.MenuItem("Exit")) RequestExit();
@@ -422,6 +426,7 @@ public sealed class EditorApp : Game
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.Z)) { if (shift) _ctx.PerformRedo(); else _ctx.PerformUndo(); }
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.Y)) _ctx.PerformRedo();
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.N)) _ctx.NewScene();
+        if (ctrl && ImGui.IsKeyPressed(ImGuiKey.B) && _ctx.Project != null) _build.Show();
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.P)) { if (_ctx.IsPlaying) _ctx.Stop(); else _ctx.Play(); }
 
         // Object shortcuts only when the game isn't receiving input.

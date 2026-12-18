@@ -124,3 +124,80 @@ public class SampleAndScriptTests
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 }
+
+[Collection("Engine")]
+public class BuildTests
+{
+    private static string RepoRoot
+    {
+        get
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "DoopGames.sln"))) dir = dir.Parent;
+            return dir!.FullName;
+        }
+    }
+
+    [Fact]
+    public void Build_game_makes_a_standalone_folder()
+    {
+        var config = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}") ? "Release" : "Debug";
+        var player = Path.Combine(RepoRoot, "src", "DoopGames.Editor", "bin", config, "net10.0", "Player");
+        Assert.True(File.Exists(Path.Combine(player, "DoopPlayer.dll")), "The editor build should bundle the player in " + player);
+
+        // Build a copy of the sample so nothing is written into the repository.
+        var temp = Path.Combine(Path.GetTempPath(), "doop-build-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var projectDir = Path.Combine(temp, "Platformer");
+            foreach (var f in Directory.EnumerateFiles(Path.Combine(RepoRoot, "samples", "Platformer"), "*", SearchOption.AllDirectories))
+            {
+                var rel = Path.GetRelativePath(Path.Combine(RepoRoot, "samples", "Platformer"), f);
+                if (DoopProject.IsGeneratedPath(rel)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(projectDir, rel))!);
+                File.Copy(f, Path.Combine(projectDir, rel));
+            }
+            File.WriteAllText(Path.Combine(projectDir, "Platformer.Scripts.csproj"), "<Project />"); // IDE file: not shipped
+            var project = DoopProject.Load(projectDir);
+            var output = DoopGames.Editor.Building.GameBuilder.DefaultOutputDirectory(project);
+
+            var result = DoopGames.Editor.Building.GameBuilder.Build(project, output, player);
+            Assert.True(result.Success, result.Message);
+            Assert.True(File.Exists(result.Executable), result.Executable);
+            Assert.StartsWith("Platformer Sample", Path.GetFileName(result.Executable));
+            Assert.True(File.Exists(Path.Combine(output, "DoopPlayer.dll")));
+            Assert.True(File.Exists(Path.Combine(output, "game", "project.doop")));
+            Assert.True(File.Exists(Path.Combine(output, "game", "Scenes", "Main.scene")));
+            Assert.True(File.Exists(Path.Combine(output, "game", "Library", "DoopScripts.dll")));
+            Assert.False(Directory.Exists(Path.Combine(output, "game", "Builds")));
+            Assert.Empty(Directory.GetFiles(Path.Combine(output, "game"), "*.csproj"));
+
+            // Building again replaces the earlier build.
+            Assert.True(DoopGames.Editor.Building.GameBuilder.Build(project, output, player).Success);
+
+            // A non-empty folder that isn't a build is never overwritten.
+            var other = Path.Combine(temp, "Precious");
+            Directory.CreateDirectory(other);
+            File.WriteAllText(Path.Combine(other, "notes.txt"), "keep me");
+            Assert.False(DoopGames.Editor.Building.GameBuilder.Build(project, other, player).Success);
+            Assert.True(File.Exists(Path.Combine(other, "notes.txt")));
+
+            // Broken scripts stop the build.
+            File.WriteAllText(Path.Combine(projectDir, "Scripts", "Broken.cs"), "public class Broken : Component { void X() { nope(); } }");
+            var broken = DoopGames.Editor.Building.GameBuilder.Build(project, output, player);
+            Assert.False(broken.Success);
+            Assert.Contains("Broken.cs", broken.Message);
+        }
+        finally
+        {
+            try { Directory.Delete(temp, true); } catch { }
+        }
+    }
+
+    [Theory]
+    [InlineData("My Game", "My Game")]
+    [InlineData("Level: 2?", "Level 2")]
+    [InlineData("...", "Game")]
+    public void Build_names_are_safe_file_names(string name, string expected) =>
+        Assert.Equal(expected, DoopGames.Editor.Building.GameBuilder.SafeFileName(name));
+}

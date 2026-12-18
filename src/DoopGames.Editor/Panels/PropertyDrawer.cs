@@ -179,7 +179,7 @@ public sealed class PropertyDrawer(EditorContext ctx)
         foreach (var f in files.OrderBy(f => f))
         {
             var rel = Path.GetRelativePath(root, f);
-            if (rel.StartsWith("Library") || rel.StartsWith("bin") || rel.StartsWith("obj")) continue;
+            if (DoopGames.Runtime.DoopProject.IsGeneratedPath(rel)) continue;
             if (exts.Length == 0 || exts.Contains(Path.GetExtension(f).ToLowerInvariant())) yield return f;
         }
     }

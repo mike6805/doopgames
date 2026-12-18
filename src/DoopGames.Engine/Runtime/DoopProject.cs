@@ -35,6 +35,16 @@ public sealed class DoopProject
     [JsonIgnore] public string LibraryDirectory => Path.Combine(Directory, "Library");
     [JsonIgnore] public string ScriptsAssemblyPath => Path.Combine(LibraryDirectory, ScriptsAssemblyName + ".dll");
 
+    /// <summary>
+    /// True for paths (relative to the project) inside generated folders: Library, Builds, bin and obj.
+    /// These hold copies and build output, so the editor doesn't list their scenes or assets.
+    /// </summary>
+    public static bool IsGeneratedPath(string relativePath)
+    {
+        var top = relativePath.Replace('\\', '/').Split('/')[0];
+        return top is "Library" or "Builds" or "bin" or "obj";
+    }
+
     public static bool IsProjectDirectory(string dir) => File.Exists(Path.Combine(dir, FileName));
 
     public static DoopProject Load(string directoryOrFile)
@@ -64,7 +74,7 @@ public sealed class DoopProject
         System.IO.Directory.CreateDirectory(project.ScriptsDirectory);
         project.Save();
 
-        File.WriteAllText(Path.Combine(directory, ".gitignore"), "Library/\nbin/\nobj/\n*.Scripts.csproj\n");
+        File.WriteAllText(Path.Combine(directory, ".gitignore"), "Library/\nBuilds/\nbin/\nobj/\n*.Scripts.csproj\n");
         Serialization.SceneSerializer.Save(StarterScene.Create(), Path.Combine(directory, project.StartScene));
         return project;
     }
