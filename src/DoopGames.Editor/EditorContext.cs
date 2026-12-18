@@ -275,7 +275,7 @@ public sealed class EditorContext : IDisposable
 
     // ---- object operations ------------------------------------------------------------
 
-    public enum NewObjectKind { Empty, Sprite, Rectangle, Circle, Camera, PhysicsBox, PhysicsCircle, Player, StaticWall, Trigger }
+    public enum NewObjectKind { Empty, Sprite, Text, Rectangle, Circle, Camera, PhysicsBox, PhysicsCircle, Player, StaticWall, Trigger }
 
     public GameObject? CreateObject(NewObjectKind kind, Vector2? position = null, GameObject? parent = null)
     {
@@ -299,6 +299,9 @@ public sealed class EditorContext : IDisposable
         {
             case NewObjectKind.Sprite:
                 go.AddComponent<SpriteRenderer>();
+                break;
+            case NewObjectKind.Text:
+                go.AddComponent<TextRenderer>().SortingLayer = 20;
                 break;
             case NewObjectKind.Rectangle:
                 go.AddComponent<ShapeRenderer>().Color = color;

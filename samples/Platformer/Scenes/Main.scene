@@ -60,6 +60,47 @@
       ]
     },
     {
+      "id": "1a523572-ffb1-5472-a6b9-45a76a49549b",
+      "name": "Score Text",
+      "parent": "7f7973e5-0b66-5c54-84da-dc5d89304015",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -616,
+              -340
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.TextRenderer",
+          "data": {
+            "Text": "Coins: 0",
+            "FontSize": 36,
+            "Alignment": "Left",
+            "Pivot": [
+              0,
+              0
+            ],
+            "SortingLayer": 50,
+            "Color": "#FFFFFFFF",
+            "Shadow": true,
+            "ShadowOffset": [
+              2,
+              3
+            ],
+            "ShadowColor": "#142850AA"
+          }
+        }
+      ]
+    },
+    {
       "id": "3a276850-363b-5ff5-8b0c-fed9e5a18c15",
       "name": "Game Manager",
       "components": [
@@ -81,7 +122,11 @@
           "type": "GameManager",
           "data": {
             "Player": "493cb78c-3338-50bd-93dc-7d55fce522f3",
-            "FallLimit": 900
+            "FallLimit": 900,
+            "ScoreText": {
+              "object": "1a523572-ffb1-5472-a6b9-45a76a49549b",
+              "type": "DoopGames.TextRenderer"
+            }
           }
         }
       ]
@@ -1360,6 +1405,36 @@
           "type": "Coin",
           "data": {
             "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "c59deb70-0aff-5c92-98b8-79053a3dd529",
+      "name": "Sign",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -250,
+              -10
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.TextRenderer",
+          "data": {
+            "Text": "Collect the coins,\nthen reach the flag!",
+            "FontSize": 22,
+            "SortingLayer": 3,
+            "Color": "#1E325AFF",
+            "LineSpacing": 4
           }
         }
       ]

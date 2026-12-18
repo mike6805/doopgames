@@ -29,7 +29,7 @@ public static class SceneRenderer
         return Buffer.Select(b => b.r).ToList();
     }
 
-    /// <param name="pixelArt">Point sampling (crisp pixels) instead of smooth filtering.</param>
+    /// <summary>Draws every renderer in the scene. <c>pixelArt</c> uses point sampling (crisp pixels) instead of smooth filtering.</summary>
     public static void Draw(Scene scene, GraphicsDevice gd, SpriteBatch batch, Matrix view, float pixelSize, bool pixelArt, bool gizmos = false)
     {
         var ctx = new RenderContext

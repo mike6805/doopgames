@@ -79,6 +79,15 @@ public class SampleAndScriptTests
             Assert.True(player.GetComponent<Behaviours.PlatformerController>()!.IsGrounded);
             // The camera followed the player.
             Assert.True(Vector2.Distance(follow.Transform.Position, player.Transform.Position + follow.Offset) < 200);
+            // The HUD text (a component reference) was found and filled in.
+            var scoreText = scene.Find("Score Text")!.GetComponent<TextRenderer>()!;
+            Assert.Equal("Coins: 0/6", scoreText.Text);
+            // Touching a coin collects it and updates the HUD.
+            var coin = scene.Find("Coin 1")!;
+            player.Transform.Position = coin.Transform.Position;
+            for (int i = 0; i < 5; i++) scene.Update(1 / 60f);
+            Assert.True(coin.IsDestroyed);
+            Assert.Equal("Coins: 1/6", scoreText.Text);
             scene.Stop();
         }
         finally { ComponentTypes.Unregister(asm); }

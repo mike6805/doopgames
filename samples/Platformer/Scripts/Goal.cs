@@ -16,7 +16,7 @@ public class Goal : Component
         }
         _won = true;
         Time.TimeScale = CelebrationSlowMotion;
-        Log.Info("You win! Press R to play again.");
+        game?.Win();
     }
 
     public override void OnDestroy() => Time.TimeScale = 1f;

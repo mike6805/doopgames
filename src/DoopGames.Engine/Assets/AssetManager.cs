@@ -1,3 +1,4 @@
+using FontStashSharp;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
@@ -12,6 +13,7 @@ public sealed class AssetManager : IDisposable
 {
     private readonly Dictionary<string, Texture2D> _textures = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SoundEffect?> _sounds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FontSystem> _fonts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reportedMissing = new(StringComparer.OrdinalIgnoreCase);
     private Texture2D? _missing;
 
@@ -26,6 +28,7 @@ public sealed class AssetManager : IDisposable
 
     public static readonly string[] TextureExtensions = { ".png", ".jpg", ".jpeg", ".bmp", ".gif" };
     public static readonly string[] SoundExtensions = { ".wav", ".ogg" };
+    public static readonly string[] FontExtensions = { ".ttf", ".otf" };
 
     public string GetFullPath(string relativePath) => Path.GetFullPath(Path.Combine(RootDirectory, relativePath));
 
@@ -91,6 +94,57 @@ public sealed class AssetManager : IDisposable
         return sound;
     }
 
+    /// <summary>
+    /// Loads (and caches) a TrueType/OpenType font. An empty path, or a missing file, gives the built-in font.
+    /// Get a sized font from the result with <c>GetFont(size)</c>.
+    /// </summary>
+    public FontSystem GetFont(string? relativePath)
+    {
+        var key = string.IsNullOrWhiteSpace(relativePath) ? "" : relativePath;
+        if (_fonts.TryGetValue(key, out var cached)) return cached;
+        FontSystem? fonts = null;
+        if (key.Length > 0)
+        {
+            var full = GetFullPath(key);
+            if (File.Exists(full))
+            {
+                try { fonts = CreateFontSystem(File.ReadAllBytes(full)); }
+                catch (Exception ex) { Log.Exception(ex, $"Loading font {key}"); }
+            }
+            else if (_reportedMissing.Add(key)) Log.Warn($"Font not found: {key}");
+        }
+        if (fonts == null)
+        {
+            if (key.Length > 0) return GetFont(""); // fall back without caching, so the file is picked up once it appears
+            fonts = CreateFontSystem(DefaultFontData);
+        }
+        _fonts[key] = fonts;
+        return fonts;
+    }
+
+    private static byte[]? _defaultFontData;
+
+    /// <summary>The bytes of the built-in font (DejaVu Sans).</summary>
+    public static byte[] DefaultFontData
+    {
+        get
+        {
+            if (_defaultFontData != null) return _defaultFontData;
+            using var stream = typeof(AssetManager).Assembly.GetManifestResourceStream("DoopGames.DefaultFont.ttf")!;
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            return _defaultFontData = ms.ToArray();
+        }
+    }
+
+    private static FontSystem CreateFontSystem(byte[] data)
+    {
+        // Rendering glyphs at twice the size keeps text sharp when the camera zooms in.
+        var fonts = new FontSystem(new FontSystemSettings { FontResolutionFactor = 2f, KernelWidth = 2, KernelHeight = 2 });
+        fonts.AddFont(data);
+        return fonts;
+    }
+
     public string? ReadText(string relativePath)
     {
         var full = GetFullPath(relativePath);
@@ -103,6 +157,7 @@ public sealed class AssetManager : IDisposable
         relativePath = relativePath.Replace('\\', '/');
         if (_textures.Remove(relativePath, out var tex) && tex != _missing) tex.Dispose();
         if (_sounds.Remove(relativePath, out var snd)) snd?.Dispose();
+        if (_fonts.Remove(relativePath, out var font)) font.Dispose();
         _reportedMissing.Remove(relativePath);
     }
 
@@ -110,6 +165,7 @@ public sealed class AssetManager : IDisposable
     {
         foreach (var key in _textures.Keys.ToArray()) Invalidate(key);
         foreach (var key in _sounds.Keys.ToArray()) Invalidate(key);
+        foreach (var key in _fonts.Keys.ToArray()) Invalidate(key);
     }
 
     private Texture2D MissingTexture

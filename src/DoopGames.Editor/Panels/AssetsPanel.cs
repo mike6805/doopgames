@@ -215,6 +215,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
                 ".prefab" => ("PREFAB", new Num.Vector4(0.45f, 0.85f, 1f, 1f)),
                 ".cs" => ("C#", new Num.Vector4(0.6f, 0.85f, 0.4f, 1f)),
                 ".wav" or ".ogg" => ("SOUND", new Num.Vector4(1f, 0.6f, 0.8f, 1f)),
+                ".ttf" or ".otf" => ("FONT", new Num.Vector4(1f, 0.85f, 0.4f, 1f)),
                 _ => ("FILE", new Num.Vector4(0.6f, 0.6f, 0.6f, 1f)),
             };
             dl.AddRectFilled(iconMin, iconMax, ImGui.GetColorU32(color with { W = 0.18f }), 6);
@@ -239,6 +240,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
         ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" => "\nDrag into the Scene view to create a sprite, or onto a Texture field.",
         ".prefab" => "\nDrag into the Scene view to place a copy.",
         ".scene" => "\nDouble-click to open.",
+        ".ttf" or ".otf" => "\nDrag onto a Text Renderer's Font field.",
         ".cs" => "\nDouble-click to edit. Add it to an object with Add Component > Scripts.",
         _ => "",
     };

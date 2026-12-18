@@ -26,6 +26,7 @@ public sealed class SerializedMember
         Header = member.GetCustomAttribute<HeaderAttribute>()?.Text;
         AssetPath = member.GetCustomAttribute<AssetPathAttribute>();
         Hidden = member.IsDefined(typeof(HideInInspectorAttribute), true);
+        Multiline = member.GetCustomAttribute<MultilineAttribute>();
     }
 
     public MemberInfo Member { get; }
@@ -37,6 +38,7 @@ public sealed class SerializedMember
     public string? Header { get; }
     public AssetPathAttribute? AssetPath { get; }
     public bool Hidden { get; }
+    public MultilineAttribute? Multiline { get; }
 
     public object? GetValue(object target) => _property != null ? _property.GetValue(target) : _field!.GetValue(target);
     public void SetValue(object target, object? value)
@@ -73,7 +75,7 @@ public sealed class SerializedMember
             }
             foreach (var f in t.GetFields(flags))
             {
-                if (f.IsInitOnly || f.IsLiteral || f.IsDefined(typeof(DontSerializeAttribute), true) || f.IsNotSerialized) continue;
+                if (f.IsInitOnly || f.IsLiteral || f.IsDefined(typeof(DontSerializeAttribute), true) || f.IsDefined(typeof(NonSerializedAttribute))) continue;
                 if (!ValueSerializer.IsSupported(f.FieldType)) continue;
                 members.Add(f);
             }

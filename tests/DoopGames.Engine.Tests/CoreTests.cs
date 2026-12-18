@@ -108,3 +108,19 @@ public class CoreTests
         Assert.Throws<InvalidOperationException>(() => a.Transform.SetParent(b.Transform));
     }
 }
+
+public class TextTests
+{
+    [Fact]
+    public void Built_in_font_measures_text_without_a_graphics_device()
+    {
+        using var assets = new DoopGames.Assets.AssetManager(null, Path.GetTempPath());
+        var font = assets.GetFont("").GetFont(32);
+        var one = font.MeasureString("Hello");
+        var two = font.MeasureString("Hello Hello");
+        Assert.True(one.X > 20 && one.Y > 10, one.ToString());
+        Assert.True(two.X > one.X * 1.8f);
+        // A missing font file falls back to the built-in one.
+        Assert.Same(assets.GetFont(""), assets.GetFont("Fonts/missing.ttf"));
+    }
+}

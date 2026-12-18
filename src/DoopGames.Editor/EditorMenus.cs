@@ -15,6 +15,7 @@ public static class EditorMenus
         Item("Empty", EditorContext.NewObjectKind.Empty, "An object with only a Transform. Good as a parent/group.");
         ImGui.Separator();
         Item("Sprite", EditorContext.NewObjectKind.Sprite, "Shows an image. Pick the texture in the Inspector.");
+        Item("Text", EditorContext.NewObjectKind.Text, "Shows text. Put it under the Camera to make a HUD that follows the view.");
         Item("Rectangle", EditorContext.NewObjectKind.Rectangle, "A solid-colour rectangle.");
         Item("Circle", EditorContext.NewObjectKind.Circle, "A solid-colour circle.");
         Item("Camera", EditorContext.NewObjectKind.Camera);

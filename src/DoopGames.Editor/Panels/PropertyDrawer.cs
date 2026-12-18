@@ -21,7 +21,7 @@ public sealed class PropertyDrawer(EditorContext ctx)
         if (type == typeof(float))
         {
             float v = (float)(value ?? 0f);
-            bool ch = member?.Range is { } r ? ImGui.SliderFloat(id, ref v, r.Min, r.Max) : ImGui.DragFloat(id, ref v, speed, 0, 0, "%.5g");
+            bool ch = member?.Range is { } r ? ImGui.SliderFloat(id, ref v, r.Min, r.Max, "%.4g") : ImGui.DragFloat(id, ref v, speed, 0, 0, "%.5g");
             if (ch) newValue = v;
             return ch;
         }
@@ -57,7 +57,9 @@ public sealed class PropertyDrawer(EditorContext ctx)
         {
             var s = (string?)value ?? "";
             if (member?.AssetPath is { } asset) return DrawAssetPicker(id, asset.Kind, s, out newValue);
-            bool ch = Gui.InputString(id, ref s);
+            bool ch = member?.Multiline is { } ml
+                ? ImGui.InputTextMultiline(id, ref s, 4096, new Num.Vector2(-1, ImGui.GetTextLineHeight() * (ml.Lines + 0.6f)))
+                : Gui.InputString(id, ref s);
             if (ch) newValue = s;
             return ch;
         }
@@ -141,6 +143,7 @@ public sealed class PropertyDrawer(EditorContext ctx)
             AssetKind.Sound => AssetManager.SoundExtensions,
             AssetKind.Prefab => new[] { ".prefab" },
             AssetKind.Scene => new[] { ".scene" },
+            AssetKind.Font => AssetManager.FontExtensions,
             _ => Array.Empty<string>(),
         };
         string preview = string.IsNullOrEmpty(current) ? "(none)" : Path.GetFileName(current);

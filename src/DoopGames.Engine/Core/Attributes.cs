@@ -30,7 +30,14 @@ public sealed class HeaderAttribute(string text) : Attribute
     public string Text { get; } = text;
 }
 
-public enum AssetKind { Any, Texture, Sound, Prefab, Scene }
+public enum AssetKind { Any, Texture, Sound, Prefab, Scene, Font }
+
+/// <summary>Shows a string as a multi-line text box in the inspector.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class MultilineAttribute(int lines = 3) : Attribute
+{
+    public int Lines { get; } = lines;
+}
 
 /// <summary>Marks a string as a path to a project asset, so the inspector shows an asset picker.</summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
