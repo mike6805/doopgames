@@ -50,6 +50,7 @@ dotnet test
 - **Game view**: shows the game through the main camera. Press **Play**, then click the Game view to give the game keyboard input. **Stop** restores the scene to its state before Play.
 - **Inspector**: edits every public field and property of every component, including object references (pick one, or drag it in from the Hierarchy) and asset paths (pick one, or drag it in from Assets).
 - **Tile painting**: select an object with a Tilemap, pick a tile in the Inspector's palette, and paint in the Scene view. The tools are Brush, Eraser, Rectangle and Picker. Hold Shift to erase, press `B` to start painting and `Esc` to stop. Each stroke is one undo step.
+- **Animator panel**: edit an animation state machine as a graph. States are runs of sprite-sheet frames, and arrows are transitions with conditions such as `Speed > 30`. Right-click to add states and transitions. The panel follows the selected object. During Play, the current state is highlighted and you can change parameters live to test transitions. Changes save straight away, and `Ctrl+Z` undoes them while the panel has focus.
 - **Assets**: drop PNG/WAV/OGG/TTF files onto the window to import them. Drag an image into the Scene view to make a sprite, and drag a prefab in to place a copy.
 - **Undo/redo** (`Ctrl+Z` / `Ctrl+Y`), **duplicate** (`Ctrl+D`), **copy/paste**, and **save** (`Ctrl+S`). Use `Ctrl+P` to play or stop.
 - Window layout is saved and can be rearranged by docking panels; use **Window > Reset Layout** to restore the default.
@@ -62,7 +63,8 @@ Use **GameObject** to create a *Player (platformer)*, *Physics Box*, *Wall / Pla
 
 | Component | What it does |
 |---|---|
-| Sprite Renderer, Shape Renderer, Sprite Animator | Draw images, sprite-sheet animation, or solid shapes |
+| Sprite Renderer, Shape Renderer, Sprite Animator | Draw images, a single looping sprite-sheet animation, or solid shapes |
+| Animator | Plays an animation state machine (`.animator` file): idle, run, jump, and so on, switched by parameters. The Platformer and Top-Down controllers fill in `Speed`, `Grounded`, `VelocityY`, `Jump`, `MoveX` and `MoveY` for you |
 | Text Renderer | Text in any .ttf/.otf font, with alignment and a drop shadow. Make it a child of the Camera for a HUD |
 | Tilemap, Tilemap Collider 2D | Levels painted from a tileset. The collider makes the tiles solid, merging them into few shapes |
 | Camera, Camera Follow | What the player sees, and keeping it on the player |
@@ -92,6 +94,7 @@ public class Coin : Component
 - **Lifecycle**: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`
 - **Physics**: `OnCollisionEnter/Exit(Collision)`, `OnTriggerEnter/Exit(Collider2D)`, `Physics.Raycast(...)`
 - **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`
+- **Animation**: `animator.SetFloat("Speed", v)`, `SetBool`, `SetTrigger("Attack")`, `Play("Hurt")`, `CurrentState`, `StateChanged += (from, to) => ...`
 - **Tiles and text**: `tilemap.SetTile(x, y, tile)`, `tilemap.WorldToCell(pos)`, `scoreText.Text = $"Coins: {score}"`
 - **Objects**: `GetComponent<T>()`, `AddComponent<T>()`, `Instantiate(prefabOrObject)`, `Scene.Find("Name")`, `Scene.LoadScene(path)`
 - **Inspector attributes**: `[Range]`, `[Tooltip]`, `[Header]`, `[HideInInspector]`, `[DontSerialize]`, `[AssetPath]`, `[RequireComponent]`, `[AddComponentMenu]`, `[ExecuteInEditMode]`
@@ -149,7 +152,7 @@ src/DoopGames.Engine/     the runtime: GameObject, Component, Scene, physics, re
 src/DoopGames.Editor/     the editor (MonoGame + ImGui), script compiler, panels
 src/DoopGames.Player/     the standalone game player
 tests/                    engine, serialization, physics, script-compiler and sample tests
-samples/Platformer/       a small game using a tilemap, sprites, text, physics, built-in behaviours and four scripts
+samples/Platformer/       a small game using a tilemap, an animated hero, text, physics, built-in behaviours and four scripts
 ```
 
 ### Engine concepts
@@ -164,7 +167,7 @@ samples/Platformer/       a small game using a tilemap, sprites, text, physics, 
 
 Version 0.1. Natural next steps:
 
-- An animation state machine
+- Animation events (call a method on a given frame) and blending between states
 - Prefab instances that stay linked to their source
 - Auto-tiling rules (pick grass or edge tiles from their neighbours)
 - Builds for other systems from the editor

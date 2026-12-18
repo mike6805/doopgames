@@ -13,6 +13,7 @@ public sealed class AssetManager : IDisposable
 {
     private readonly Dictionary<string, Texture2D> _textures = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SoundEffect?> _sounds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AnimatorController?> _controllers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FontSystem> _fonts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reportedMissing = new(StringComparer.OrdinalIgnoreCase);
     private Texture2D? _missing;
@@ -145,6 +146,23 @@ public sealed class AssetManager : IDisposable
         return fonts;
     }
 
+    /// <summary>Loads (and caches) a .animator file. Returns null if it's missing or broken.</summary>
+    public AnimatorController? GetAnimatorController(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return null;
+        if (_controllers.TryGetValue(relativePath, out var cached)) return cached;
+        AnimatorController? controller = null;
+        try
+        {
+            var text = ReadText(relativePath);
+            if (text != null) controller = AnimatorController.FromJson(text);
+            else if (_reportedMissing.Add(relativePath)) Log.Warn($"Animator controller not found: {relativePath}");
+        }
+        catch (Exception ex) { Log.Exception(ex, $"Loading {relativePath}"); }
+        _controllers[relativePath] = controller;
+        return controller;
+    }
+
     public string? ReadText(string relativePath)
     {
         var full = GetFullPath(relativePath);
@@ -158,6 +176,7 @@ public sealed class AssetManager : IDisposable
         if (_textures.Remove(relativePath, out var tex) && tex != _missing) tex.Dispose();
         if (_sounds.Remove(relativePath, out var snd)) snd?.Dispose();
         if (_fonts.Remove(relativePath, out var font)) font.Dispose();
+        _controllers.Remove(relativePath);
         _reportedMissing.Remove(relativePath);
     }
 
@@ -166,6 +185,7 @@ public sealed class AssetManager : IDisposable
         foreach (var key in _textures.Keys.ToArray()) Invalidate(key);
         foreach (var key in _sounds.Keys.ToArray()) Invalidate(key);
         foreach (var key in _fonts.Keys.ToArray()) Invalidate(key);
+        foreach (var key in _controllers.Keys.ToArray()) Invalidate(key);
     }
 
     private Texture2D MissingTexture

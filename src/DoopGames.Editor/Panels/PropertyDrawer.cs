@@ -133,6 +133,14 @@ public sealed class PropertyDrawer(EditorContext ctx)
         _ => 0.1f,
     };
 
+    /// <summary>A file picker for one kind of asset (also accepts files dragged from the Assets panel).</summary>
+    public bool AssetField(string id, AssetKind kind, string current, out string value)
+    {
+        bool changed = DrawAssetPicker(id, kind, current, out var v);
+        value = v as string ?? "";
+        return changed;
+    }
+
     private bool DrawAssetPicker(string id, AssetKind kind, string current, out object? newValue)
     {
         newValue = current;
@@ -144,6 +152,7 @@ public sealed class PropertyDrawer(EditorContext ctx)
             AssetKind.Prefab => new[] { ".prefab" },
             AssetKind.Scene => new[] { ".scene" },
             AssetKind.Font => AssetManager.FontExtensions,
+            AssetKind.Animator => new[] { AnimatorController.Extension },
             _ => Array.Empty<string>(),
         };
         string preview = string.IsNullOrEmpty(current) ? "(none)" : Path.GetFileName(current);

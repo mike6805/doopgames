@@ -14,7 +14,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
     private string _newName = "";
     private string? _pendingDelete;
     private float _thumb = 64;
-    private enum NewKind { None, Folder, Script, Scene }
+    private enum NewKind { None, Folder, Script, Scene, Animator }
     private NewKind _creating;
 
     public string CurrentFolder => _folder;
@@ -101,6 +101,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
         if (ImGui.MenuItem("Folder")) Begin(NewKind.Folder, "New Folder");
         if (ImGui.MenuItem("C# Script")) Begin(NewKind.Script, "NewScript");
         if (ImGui.MenuItem("Scene")) Begin(NewKind.Scene, "New Scene");
+        if (ImGui.MenuItem("Animator Controller")) Begin(NewKind.Animator, "New Animator");
     }
 
     private void Begin(NewKind kind, string name)
@@ -113,7 +114,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
     {
         if (_creating != NewKind.None && !ImGui.IsPopupOpen("Create")) ImGui.OpenPopup("Create");
         if (!ImGui.BeginPopupModal("Create", ImGuiWindowFlags.AlwaysAutoResize)) return;
-        ImGui.Text(_creating switch { NewKind.Folder => "Folder name", NewKind.Script => "Script (class) name", _ => "Scene name" });
+        ImGui.Text(_creating switch { NewKind.Folder => "Folder name", NewKind.Script => "Script (class) name", NewKind.Animator => "Controller name", _ => "Scene name" });
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
         bool enter = Gui.InputString("##name", ref _newName, 128, ImGuiInputTextFlags.EnterReturnsTrue);
         if (enter || ImGui.Button("Create"))
@@ -130,6 +131,13 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
                         var path = Ctx.Scripts.CreateScript(_newName, folder);
                         Log.Info($"Created {Ctx.Project!.ToRelative(path)}. It compiles automatically; add it with Add Component > Scripts.");
                         OpenExternally(path);
+                        break;
+                    case NewKind.Animator:
+                        var animFolder = _folder.StartsWith("Assets") ? _folder : "Assets/Animations";
+                        var animPath = $"{animFolder}/{_newName}{AnimatorController.Extension}";
+                        Directory.CreateDirectory(Path.GetDirectoryName(Ctx.Project!.ToFull(animPath))!);
+                        File.WriteAllText(Ctx.Project.ToFull(animPath), AnimatorController.CreateDefault().ToJson());
+                        Ctx.FocusWindowRequest = "open-animator:" + animPath;
                         break;
                     case NewKind.Scene:
                         var scenePath = _folder.StartsWith("Scenes") ? $"{_folder}/{_newName}.scene" : $"Scenes/{_newName}.scene";
@@ -216,6 +224,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
                 ".cs" => ("C#", new Num.Vector4(0.6f, 0.85f, 0.4f, 1f)),
                 ".wav" or ".ogg" => ("SOUND", new Num.Vector4(1f, 0.6f, 0.8f, 1f)),
                 ".ttf" or ".otf" => ("FONT", new Num.Vector4(1f, 0.85f, 0.4f, 1f)),
+                ".animator" => ("ANIM", new Num.Vector4(0.55f, 0.95f, 0.6f, 1f)),
                 _ => ("FILE", new Num.Vector4(0.6f, 0.6f, 0.6f, 1f)),
             };
             dl.AddRectFilled(iconMin, iconMax, ImGui.GetColorU32(color with { W = 0.18f }), 6);
@@ -241,6 +250,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
         ".prefab" => "\nDrag into the Scene view to place a copy.",
         ".scene" => "\nDouble-click to open.",
         ".ttf" or ".otf" => "\nDrag onto a Text Renderer's Font field.",
+        ".animator" => "\nDouble-click to edit in the Animator panel. Drag onto an Animator's Controller field.",
         ".cs" => "\nDouble-click to edit. Add it to an object with Add Component > Scripts.",
         _ => "",
     };
@@ -251,6 +261,7 @@ public sealed class AssetsPanel(EditorContext ctx, ImGuiRenderer imgui) : Panel(
         {
             case ".scene": Ctx.OpenScene(rel); break;
             case ".prefab": Ctx.InstantiatePrefab(rel, Microsoft.Xna.Framework.Vector2.Zero); break;
+            case ".animator": Ctx.FocusWindowRequest = "open-animator:" + rel; break;
             default: OpenExternally(full); break;
         }
     }

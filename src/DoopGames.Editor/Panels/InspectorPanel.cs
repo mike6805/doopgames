@@ -154,6 +154,17 @@ public sealed class InspectorPanel : Panel
             if (c is SpriteRenderer sr && Ctx.Assets?.GetTexture(sr.Texture) is { } tex && !string.IsNullOrEmpty(sr.Texture))
                 ImGui.TextDisabled($"{tex.Width} x {tex.Height} px, frame {sr.FrameSize.X} x {sr.FrameSize.Y}");
             if (c is Tilemap map) TilePalette.Draw(Ctx, _imgui, map);
+            if (c is Animator anim)
+            {
+                if (Ctx.IsPlaying && anim.CurrentState.Length > 0)
+                    ImGui.TextColored(new Num.Vector4(0.5f, 0.95f, 0.55f, 1), $"Playing: {anim.CurrentState} ({anim.NormalizedTime % 1:P0})");
+                if (string.IsNullOrEmpty(anim.Controller))
+                {
+                    if (ImGui.Button("Create Controller...")) Ctx.FocusWindowRequest = "Animator";
+                    Gui.Tooltip("Opens the Animator panel, where you can create a controller for this object.");
+                }
+                else if (ImGui.Button("Open in Animator panel")) Ctx.FocusWindowRequest = "open-animator:" + anim.Controller;
+            }
         }
         ImGui.Unindent(4);
         ImGui.Spacing();

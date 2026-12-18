@@ -405,7 +405,7 @@
           "type": "DoopGames.SpriteRenderer",
           "data": {
             "Texture": "Assets/Sprites/hero.png",
-            "Columns": 2,
+            "Columns": 8,
             "SortingLayer": 10,
             "Pivot": [
               0.5,
@@ -414,12 +414,10 @@
           }
         },
         {
-          "type": "DoopGames.SpriteAnimator",
+          "type": "DoopGames.Animator",
           "data": {
-            "FirstFrame": 0,
-            "LastFrame": 1,
-            "FramesPerSecond": 4,
-            "Loop": true,
+            "Controller": "Assets/Animations/Hero.animator",
+            "Speed": 1,
             "PreviewInEditor": true
           }
         },

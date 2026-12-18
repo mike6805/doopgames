@@ -128,13 +128,21 @@ public abstract class Panel(EditorContext ctx, string title)
     public string Title { get; } = title;
     public bool Open = true;
 
+    /// <summary>True while this window (or a child of it) has keyboard focus.</summary>
+    public bool HasFocus { get; private set; }
+
+    /// <summary>Where a window that isn't in the saved layout yet first docks (0 = floating).</summary>
+    protected virtual uint DefaultDockId => 0;
+
     public void DrawWindow()
     {
-        if (!Open) return;
+        if (!Open) { HasFocus = false; return; }
         ImGui.SetNextWindowSize(new Num.Vector2(400, 300), ImGuiCond.FirstUseEver);
+        if (DefaultDockId != 0) ImGui.SetNextWindowDockID(DefaultDockId, ImGuiCond.FirstUseEver);
         PushStyle();
         bool visible = ImGui.Begin(Title, ref Open, WindowFlags);
         PopStyle();
+        HasFocus = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
         if (visible) Draw();
         ImGui.End();
     }

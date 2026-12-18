@@ -62,6 +62,8 @@ public class SampleAndScriptTests
         try
         {
             var scene = SceneSerializer.Load(project.ToFull(project.StartScene));
+            using var assets = new DoopGames.Assets.AssetManager(null, project.Directory); // files only, no graphics
+            scene.Assets = assets;
             var missing = scene.AllObjects.SelectMany(o => o.GetComponents<MissingComponent>()).Select(m => m.TypeName).ToList();
             Assert.Empty(missing);
 
@@ -77,6 +79,15 @@ public class SampleAndScriptTests
             // Player starts at y=200 and should come to rest on the western ground (top at y=300).
             Assert.InRange(player.Transform.Position.Y, 270, 282);
             Assert.True(player.GetComponent<Behaviours.PlatformerController>()!.IsGrounded);
+            // The hero's Animator loaded its controller and settled into Idle once landed.
+            var heroAnim = player.GetComponent<Animator>()!;
+            Assert.Equal("Idle", heroAnim.CurrentState);
+            // Standing still, it stays in Idle rather than flickering between states.
+            var changes = new List<string>();
+            heroAnim.StateChanged += (from, to) => changes.Add($"{from}->{to}");
+            for (int i = 0; i < 60; i++) scene.Update(1 / 60f);
+            Assert.Empty(changes);
+            Assert.True(heroAnim.NormalizedTime > 0.9f, $"Idle should keep playing, time was {heroAnim.NormalizedTime}");
             // The camera followed the player.
             Assert.True(Vector2.Distance(follow.Transform.Position, player.Transform.Position + follow.Offset) < 200);
             // The HUD text (a component reference) was found and filled in.

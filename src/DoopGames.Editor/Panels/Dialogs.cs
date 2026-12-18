@@ -366,6 +366,7 @@ public sealed class GuideWindow
                     Wrap("2. Drag PNG files onto the window to import them, then drag them from Assets into the Scene view to make sprites.");
                     Wrap("3. Select an object and use Add Component in the Inspector. Physics: Rigidbody 2D makes things fall; colliders give them a shape. Behaviours: Platformer Controller, Top-Down Controller, Camera Follow, Ping-Pong Mover, Scene Loader...");
                     Wrap("4. Levels: GameObject > Tilemap, pick a Tileset image in the Inspector, click a tile in the palette and paint in the Scene view (Shift erases, Esc stops). Its Tilemap Collider 2D makes the tiles solid.");
+                    Wrap("Animation: select a sprite and open the Animator tab (beside Scene and Game) to add an Animator. Add states (frame ranges), parameters, and arrows between states with conditions. Platformer/Top-Down controllers set Speed, Grounded, VelocityY and Jump for you.");
                     Wrap("5. Text: GameObject > Text. For a score or HUD, drag it onto the Main Camera in the Hierarchy so it follows the view.");
                     Wrap("6. Press Play. Click the Game view to give it keyboard input. Press Stop and everything goes back to how it was.");
                     Wrap("7. File > Build Game makes a folder you can zip and share. It runs without the editor.");

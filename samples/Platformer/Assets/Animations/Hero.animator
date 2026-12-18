@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "defaultState": "Idle",
+  "parameters": [
+    {
+      "name": "Speed",
+      "type": "Float",
+      "default": 0
+    },
+    {
+      "name": "Grounded",
+      "type": "Bool",
+      "default": 1
+    },
+    {
+      "name": "VelocityY",
+      "type": "Float",
+      "default": 0
+    }
+  ],
+  "states": [
+    {
+      "name": "Idle",
+      "texture": "",
+      "columns": 1,
+      "rows": 1,
+      "firstFrame": 0,
+      "lastFrame": 1,
+      "framesPerSecond": 3,
+      "loop": true,
+      "transitions": [
+        {
+          "to": "Run",
+          "hasExitTime": false,
+          "canTransitionToSelf": false,
+          "conditions": [
+            {
+              "parameter": "Speed",
+              "mode": "Greater",
+              "threshold": 30
+            }
+          ]
+        }
+      ],
+      "graphX": -60,
+      "graphY": -70
+    },
+    {
+      "name": "Run",
+      "texture": "",
+      "columns": 1,
+      "rows": 1,
+      "firstFrame": 2,
+      "lastFrame": 5,
+      "framesPerSecond": 12,
+      "loop": true,
+      "transitions": [
+        {
+          "to": "Idle",
+          "hasExitTime": false,
+          "canTransitionToSelf": false,
+          "conditions": [
+            {
+              "parameter": "Speed",
+              "mode": "Less",
+              "threshold": 30
+            }
+          ]
+        }
+      ],
+      "graphX": 150,
+      "graphY": -70
+    },
+    {
+      "name": "Jump",
+      "texture": "",
+      "columns": 1,
+      "rows": 1,
+      "firstFrame": 6,
+      "lastFrame": 6,
+      "framesPerSecond": 8,
+      "loop": true,
+      "transitions": [
+        {
+          "to": "Idle",
+          "hasExitTime": false,
+          "canTransitionToSelf": false,
+          "conditions": [
+            {
+              "parameter": "Grounded",
+              "mode": "If",
+              "threshold": 0
+            }
+          ]
+        }
+      ],
+      "graphX": -60,
+      "graphY": 90
+    },
+    {
+      "name": "Fall",
+      "texture": "",
+      "columns": 1,
+      "rows": 1,
+      "firstFrame": 7,
+      "lastFrame": 7,
+      "framesPerSecond": 8,
+      "loop": true,
+      "transitions": [
+        {
+          "to": "Idle",
+          "hasExitTime": false,
+          "canTransitionToSelf": false,
+          "conditions": [
+            {
+              "parameter": "Grounded",
+              "mode": "If",
+              "threshold": 0
+            }
+          ]
+        }
+      ],
+      "graphX": 150,
+      "graphY": 90
+    }
+  ],
+  "anyStateTransitions": [
+    {
+      "to": "Jump",
+      "hasExitTime": false,
+      "canTransitionToSelf": false,
+      "conditions": [
+        {
+          "parameter": "Grounded",
+          "mode": "IfNot",
+          "threshold": 0
+        },
+        {
+          "parameter": "VelocityY",
+          "mode": "Less",
+          "threshold": 0
+        }
+      ]
+    },
+    {
+      "to": "Fall",
+      "hasExitTime": false,
+      "canTransitionToSelf": false,
+      "conditions": [
+        {
+          "parameter": "Grounded",
+          "mode": "IfNot",
+          "threshold": 0
+        },
+        {
+          "parameter": "VelocityY",
+          "mode": "Greater",
+          "threshold": 50
+        }
+      ]
+    }
+  ],
+  "anyStateX": -260,
+  "anyStateY": 10
+}

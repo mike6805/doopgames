@@ -25,6 +25,7 @@ public sealed class EditorApp : Game
     private SceneViewPanel _sceneView = null!;
     private GameViewPanel _gameView = null!;
     private AssetsPanel _assets = null!;
+    private AnimatorPanel _animator = null!;
     private ConsolePanel _console = null!;
     private Panel[] _panels = Array.Empty<Panel>();
 
@@ -85,7 +86,8 @@ public sealed class EditorApp : Game
         _gameView = new GameViewPanel(_ctx, _imgui);
         _assets = new AssetsPanel(_ctx, _imgui);
         _console = new ConsolePanel(_ctx);
-        _panels = new Panel[] { _hierarchy, _sceneView, _gameView, _inspector, _assets, _console };
+        _animator = new AnimatorPanel(_ctx, _imgui);
+        _panels = new Panel[] { _hierarchy, _sceneView, _gameView, _animator, _inspector, _assets, _console };
         _projectSettings = new ProjectSettingsWindow(_ctx);
         _build = new BuildWindow(_ctx, _folderBrowser, dir => _assets.OpenExternally(dir));
         _welcome = new WelcomeScreen(_ctx, _folderBrowser) { SamplesDirectory = FindSamples() };
@@ -276,6 +278,11 @@ public sealed class EditorApp : Game
                 _nameDialog.Open("Save as Prefab", "Saved under Assets/Prefabs. Drag it into a scene to place copies.", go.Name, ".prefab",
                     name => _ctx.SavePrefab(go, $"Assets/Prefabs/{name}"));
                 break;
+            case var s when s.StartsWith("open-animator:"):
+                _animator.Open = true;
+                _animator.OpenFile(s["open-animator:".Length..]);
+                ImGui.SetWindowFocus(_animator.Title);
+                break;
             case var s when s.StartsWith("open-script:"):
                 OpenScript(s["open-script:".Length..]);
                 break;
@@ -423,6 +430,15 @@ public sealed class EditorApp : Game
         if (io.WantTextInput) return;
         bool ctrl = io.KeyCtrl, shift = io.KeyShift;
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.S)) { if (shift) SaveAs(); else Save(); }
+        if (_animator.HasFocus)
+        {
+            // The Animator panel has its own undo history, and Delete / Ctrl+D act on its graph, not the scene.
+            if (ctrl && ImGui.IsKeyPressed(ImGuiKey.Z)) { if (shift) _animator.Redo(); else _animator.Undo(); }
+            if (ctrl && ImGui.IsKeyPressed(ImGuiKey.Y)) _animator.Redo();
+            if (ctrl && ImGui.IsKeyPressed(ImGuiKey.S)) Save();
+            if (ctrl && ImGui.IsKeyPressed(ImGuiKey.P)) { if (_ctx.IsPlaying) _ctx.Stop(); else _ctx.Play(); }
+            return;
+        }
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.Z)) { if (shift) _ctx.PerformRedo(); else _ctx.PerformUndo(); }
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.Y)) _ctx.PerformRedo();
         if (ctrl && ImGui.IsKeyPressed(ImGuiKey.N)) _ctx.NewScene();
@@ -501,6 +517,9 @@ public sealed class EditorApp : Game
 
             [Window][Game]
             DockId=0x00000005,1
+
+            [Window][Animator]
+            DockId=0x00000005,2
 
             [Window][Inspector]
             DockId=0x00000002,0

@@ -30,7 +30,7 @@ public sealed class HeaderAttribute(string text) : Attribute
     public string Text { get; } = text;
 }
 
-public enum AssetKind { Any, Texture, Sound, Prefab, Scene, Font }
+public enum AssetKind { Any, Texture, Sound, Prefab, Scene, Font, Animator }
 
 /// <summary>Shows a string as a multi-line text box in the inspector.</summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
