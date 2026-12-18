@@ -8,9 +8,14 @@ namespace DoopGames.Editor.Panels;
 public sealed class InspectorPanel : Panel
 {
     private readonly PropertyDrawer _drawer;
+    private readonly ImGuiSupport.ImGuiRenderer _imgui;
     private string _componentSearch = "";
 
-    public InspectorPanel(EditorContext ctx) : base(ctx, "Inspector") => _drawer = new PropertyDrawer(ctx);
+    public InspectorPanel(EditorContext ctx, ImGuiSupport.ImGuiRenderer imgui) : base(ctx, "Inspector")
+    {
+        _drawer = new PropertyDrawer(ctx);
+        _imgui = imgui;
+    }
 
     protected override void Draw()
     {
@@ -148,6 +153,7 @@ public sealed class InspectorPanel : Panel
             }
             if (c is SpriteRenderer sr && Ctx.Assets?.GetTexture(sr.Texture) is { } tex && !string.IsNullOrEmpty(sr.Texture))
                 ImGui.TextDisabled($"{tex.Width} x {tex.Height} px, frame {sr.FrameSize.X} x {sr.FrameSize.Y}");
+            if (c is Tilemap map) TilePalette.Draw(Ctx, _imgui, map);
         }
         ImGui.Unindent(4);
         ImGui.Spacing();

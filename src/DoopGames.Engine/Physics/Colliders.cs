@@ -138,3 +138,99 @@ public sealed class PolygonCollider2D : Collider2D
         return _points.Select(p => Vector2.Transform(p + Offset, m)).ToArray();
     }
 }
+
+/// <summary>
+/// Makes every painted cell of the object's <see cref="Tilemap"/> solid. Neighbouring cells are merged into
+/// as few rectangles as possible, so characters slide smoothly along floors and walls.
+/// </summary>
+[AddComponentMenu("Physics/Tilemap Collider 2D"), RequireComponent(typeof(Tilemap)), DisallowMultiple]
+public sealed class TilemapCollider2D : Collider2D
+{
+    private int _builtVersion = -1;
+    private Tilemap? _builtFor;
+    private List<Rectangle> _rects = new();
+
+    private Tilemap? Map => GameObject?.GetComponent<Tilemap>();
+
+    internal void TilesChanged() => Dirty();
+
+    /// <summary>The merged rectangles, in cells.</summary>
+    public IReadOnlyList<Rectangle> GetRectangles()
+    {
+        var map = Map;
+        if (map == null) return Array.Empty<Rectangle>();
+        if (map.Version != _builtVersion || map != _builtFor)
+        {
+            _rects = MergeCells(map.Cells.Select(c => c.Key));
+            _builtVersion = map.Version;
+            _builtFor = map;
+        }
+        return _rects;
+    }
+
+    /// <summary>
+    /// Greedy merge: horizontal runs first, then each run grows downwards while the rows below have the same run.
+    /// </summary>
+    public static List<Rectangle> MergeCells(IEnumerable<Point> cells)
+    {
+        var set = new HashSet<Point>(cells);
+        var result = new List<Rectangle>();
+        foreach (var start in set.OrderBy(p => p.Y).ThenBy(p => p.X).ToList())
+        {
+            if (!set.Contains(start)) continue;
+            int w = 1;
+            while (set.Contains(new Point(start.X + w, start.Y))) w++;
+            int h = 1;
+            while (Enumerable.Range(start.X, w).All(x => set.Contains(new Point(x, start.Y + h)))
+                   && !set.Contains(new Point(start.X - 1, start.Y + h)) && !set.Contains(new Point(start.X + w, start.Y + h)))
+                h++;
+            for (int y = start.Y; y < start.Y + h; y++)
+                for (int x = start.X; x < start.X + w; x++)
+                    set.Remove(new Point(x, y));
+            result.Add(new Rectangle(start.X, start.Y, w, h));
+        }
+        return result;
+    }
+
+    internal override IEnumerable<Fixture> CreateFixtures(Body body, PhysicsWorld world, Vector2 scale)
+    {
+        var map = Map;
+        if (map == null) yield break;
+        var abs = new Vector2(MathF.Abs(scale.X), MathF.Abs(scale.Y));
+        foreach (var r in GetRectangles())
+        {
+            var min = map.CellToLocal(r.Location);
+            var max = map.CellToLocal(new Point(r.Right, r.Bottom));
+            var size = world.ToMeters((max - min) * abs);
+            var center = world.ToMeters(((min + max) / 2 + Offset) * scale);
+            yield return body.CreateRectangle(MathF.Max(size.X, 0.001f), MathF.Max(size.Y, 0.001f), Density, center);
+        }
+    }
+
+    public override Vector2[] GetWorldOutline()
+    {
+        var map = Map;
+        if (map?.CellBounds is not { } b) return new[] { Transform.Position, Transform.Position, Transform.Position };
+        return RectOutline(map, b);
+    }
+
+    private Vector2[] RectOutline(Tilemap map, Rectangle cells)
+    {
+        var a = map.CellToLocal(cells.Location) + Offset;
+        var b = map.CellToLocal(new Point(cells.Right, cells.Bottom)) + Offset;
+        var m = Transform.WorldMatrix;
+        return new[]
+        {
+            Vector2.Transform(a, m), Vector2.Transform(new Vector2(b.X, a.Y), m),
+            Vector2.Transform(b, m), Vector2.Transform(new Vector2(a.X, b.Y), m),
+        };
+    }
+
+    public override void OnDrawGizmos(Gizmos gizmos)
+    {
+        var map = Map;
+        if (map == null) return;
+        var color = IsTrigger ? new Color(255, 200, 60) : new Color(80, 255, 120);
+        foreach (var r in GetRectangles()) gizmos.Polygon(RectOutline(map, r), color);
+    }
+}

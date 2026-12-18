@@ -80,7 +80,7 @@ public sealed class EditorApp : Game
 
         _ctx = new EditorContext(GraphicsDevice, _settings);
         _hierarchy = new HierarchyPanel(_ctx);
-        _inspector = new InspectorPanel(_ctx);
+        _inspector = new InspectorPanel(_ctx, _imgui);
         _sceneView = new SceneViewPanel(_ctx, _imgui);
         _gameView = new GameViewPanel(_ctx, _imgui);
         _assets = new AssetsPanel(_ctx, _imgui);

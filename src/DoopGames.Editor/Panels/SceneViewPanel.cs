@@ -12,6 +12,14 @@ namespace DoopGames.Editor.Panels;
 public sealed class SceneViewPanel : Panel, IDisposable
 {
     private readonly ViewportTarget _target;
+    private readonly ImGuiRenderer _imgui;
+
+    // Tile painting.
+    private bool _tileStroke;
+    private bool _tileStrokeRecorded;
+    private Point _tileRectStart;
+    private Point? _tileLastCell;
+    private Point? _tileHoverCell;
     private readonly SpriteBatch _batch;
 
     private Vector2 _camPos;
@@ -35,6 +43,7 @@ public sealed class SceneViewPanel : Panel, IDisposable
     public SceneViewPanel(EditorContext ctx, ImGuiRenderer imgui) : base(ctx, "Scene")
     {
         _target = new ViewportTarget(ctx.GraphicsDevice, imgui);
+        _imgui = imgui;
         _batch = new SpriteBatch(ctx.GraphicsDevice);
     }
 
@@ -76,7 +85,8 @@ public sealed class SceneViewPanel : Panel, IDisposable
 
         HandleShortcuts();
         HandleMouse();
-        DrawHandles(dl);
+        if (Ctx.PaintingTilemap is { } paintMap) DrawTileCursor(dl, paintMap);
+        else DrawHandles(dl);
         DrawOverlay(dl);
     }
 
@@ -149,9 +159,15 @@ public sealed class SceneViewPanel : Panel, IDisposable
     private void HandleShortcuts()
     {
         if (!ImGui.IsWindowFocused() || ImGui.GetIO().WantTextInput || ImGui.GetIO().KeyCtrl) return;
-        if (ImGui.IsKeyPressed(ImGuiKey.W)) Ctx.Tool = TransformTool.Move;
-        if (ImGui.IsKeyPressed(ImGuiKey.E)) Ctx.Tool = TransformTool.Rotate;
-        if (ImGui.IsKeyPressed(ImGuiKey.R)) Ctx.Tool = TransformTool.Scale;
+        if (ImGui.IsKeyPressed(ImGuiKey.W)) { Ctx.Tool = TransformTool.Move; Ctx.TilePaint.Active = false; }
+        if (ImGui.IsKeyPressed(ImGuiKey.E)) { Ctx.Tool = TransformTool.Rotate; Ctx.TilePaint.Active = false; }
+        if (ImGui.IsKeyPressed(ImGuiKey.R)) { Ctx.Tool = TransformTool.Scale; Ctx.TilePaint.Active = false; }
+        if (ImGui.IsKeyPressed(ImGuiKey.Escape)) Ctx.TilePaint.Active = false;
+        if (ImGui.IsKeyPressed(ImGuiKey.B) && Ctx.Selected?.GetComponent<Tilemap>() != null)
+        {
+            Ctx.TilePaint.Active = true;
+            if (Ctx.TilePaint.Tool is TileTool.Erase or TileTool.Pick) Ctx.TilePaint.Tool = TileTool.Paint;
+        }
         if (ImGui.IsKeyPressed(ImGuiKey.F)) FrameSelected();
     }
 
@@ -179,10 +195,142 @@ public sealed class SceneViewPanel : Panel, IDisposable
             return;
         }
 
+        if (Ctx.PaintingTilemap is { } map)
+        {
+            _drag = Drag.None;
+            HandleTilePainting(map, mouse);
+            return;
+        }
+        _tileStroke = false;
+        _tileHoverCell = null;
+
         if (_hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left)) BeginLeftDrag(mouse);
 
         if (_drag != Drag.None && ImGui.IsMouseDown(ImGuiMouseButton.Left)) UpdateDrag(mouse);
         else if (_drag != Drag.None && !ImGui.IsMouseDown(ImGuiMouseButton.Left)) _drag = Drag.None;
+    }
+
+    // ---- tile painting ------------------------------------------------------------------
+
+    private bool TileEraseHeld =>
+        Ctx.TilePaint.Tool == TileTool.Erase || (ImGui.GetIO().KeyShift && Ctx.TilePaint.Tool is TileTool.Paint or TileTool.Rectangle);
+
+    private void HandleTilePainting(Tilemap map, Vector2 mouse)
+    {
+        var state = Ctx.TilePaint;
+        var cell = map.WorldToCell(ScreenToWorld(mouse));
+        _tileHoverCell = _hovered || _tileStroke ? cell : null;
+        bool erase = TileEraseHeld;
+
+        if (_hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        {
+            if (state.Tool == TileTool.Pick)
+            {
+                int picked = map.GetTile(cell);
+                if (picked >= 0) { state.Tile = picked; state.Tool = TileTool.Paint; }
+                return;
+            }
+            _tileStroke = true;
+            _tileStrokeRecorded = false;
+            _tileRectStart = cell;
+            _tileLastCell = null;
+        }
+        if (!_tileStroke) return;
+
+        if (ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        {
+            if (state.Tool == TileTool.Rectangle) return;
+            // Paint every cell between the last mouse position and this one, so fast strokes leave no gaps.
+            foreach (var c in CellLine(_tileLastCell ?? cell, cell))
+            {
+                int tile = erase ? -1 : state.Tile;
+                if (map.GetTile(c) == tile) continue;
+                RecordTileStroke(erase ? "Erase Tiles" : "Paint Tiles");
+                map.SetTile(c, tile);
+            }
+            _tileLastCell = cell;
+        }
+        else
+        {
+            if (state.Tool == TileTool.Rectangle)
+            {
+                RecordTileStroke(erase ? "Erase Tiles" : "Fill Tiles");
+                map.Fill(_tileRectStart, cell, erase ? -1 : state.Tile);
+            }
+            _tileStroke = false;
+        }
+    }
+
+    /// <summary>One undo step per stroke, recorded just before its first change.</summary>
+    private void RecordTileStroke(string label)
+    {
+        if (_tileStrokeRecorded) return;
+        Ctx.RecordUndo(label);
+        _tileStrokeRecorded = true;
+    }
+
+    private static IEnumerable<Point> CellLine(Point a, Point b)
+    {
+        int dx = Math.Abs(b.X - a.X), dy = -Math.Abs(b.Y - a.Y);
+        int sx = a.X < b.X ? 1 : -1, sy = a.Y < b.Y ? 1 : -1, err = dx + dy;
+        while (true)
+        {
+            yield return a;
+            if (a == b) yield break;
+            int e2 = 2 * err;
+            if (e2 >= dy) { err += dy; a.X += sx; }
+            if (e2 <= dx) { err += dx; a.Y += sy; }
+        }
+    }
+
+    private void DrawTileCursor(ImDrawListPtr dl, Tilemap map)
+    {
+        if (_tileHoverCell is not { } cell) return;
+
+        var state = Ctx.TilePaint;
+        bool erase = TileEraseHeld;
+        var area = state.Tool == TileTool.Rectangle && _tileStroke
+            ? new Rectangle(Math.Min(_tileRectStart.X, cell.X), Math.Min(_tileRectStart.Y, cell.Y),
+                            Math.Abs(cell.X - _tileRectStart.X) + 1, Math.Abs(cell.Y - _tileRectStart.Y) + 1)
+            : new Rectangle(cell.X, cell.Y, 1, 1);
+
+        if (!erase && state.Tool != TileTool.Pick && Ctx.Assets?.GetTexture(map.Tileset) is { } tex && !string.IsNullOrEmpty(map.Tileset))
+        {
+            // A see-through preview of the tile in every cell it would paint (up to a sensible number).
+            var (uv0, uv1) = TilePalette.TileUv(map, state.Tile, tex);
+            var id = _imgui.BindTexture(tex);
+            uint tint = ImGui.GetColorU32(new Num.Vector4(1, 1, 1, 0.65f));
+            if (area.Width * area.Height <= 4096)
+                for (int y = area.Top; y < area.Bottom; y++)
+                    for (int x = area.Left; x < area.Right; x++)
+                    {
+                        var q = CellQuad(map, new Rectangle(x, y, 1, 1));
+                        dl.AddImageQuad(id, q[0], q[1], q[2], q[3], uv0, new Num.Vector2(uv1.X, uv0.Y), uv1, new Num.Vector2(uv0.X, uv1.Y), tint);
+                    }
+        }
+        var color = erase ? new Color(255, 90, 80) : state.Tool == TileTool.Pick ? new Color(120, 220, 255) : Gui.Accent.ToXna();
+        DrawCellRect(dl, map, area, color, erase);
+    }
+
+    private Num.Vector2[] CellQuad(Tilemap map, Rectangle cells)
+    {
+        var a = map.CellToLocal(cells.Location);
+        var b = map.CellToLocal(new Point(cells.Right, cells.Bottom));
+        var t = map.Transform;
+        Num.Vector2 S(Vector2 local) => WorldToScreen(t.TransformPoint(local)).ToNum() + _imageMin;
+        return new[] { S(a), S(new Vector2(b.X, a.Y)), S(b), S(new Vector2(a.X, b.Y)) };
+    }
+
+    private void DrawCellRect(ImDrawListPtr dl, Tilemap map, Rectangle cells, Color color, bool cross)
+    {
+        var q = CellQuad(map, cells);
+        uint c = color.ToU32();
+        dl.AddQuad(q[0], q[1], q[2], q[3], c, 2f);
+        if (cross)
+        {
+            dl.AddLine(q[0], q[2], c, 1.5f);
+            dl.AddLine(q[1], q[3], c, 1.5f);
+        }
     }
 
     private void BeginLeftDrag(Vector2 mouse)
@@ -415,6 +563,9 @@ public sealed class SceneViewPanel : Panel, IDisposable
         }
         if (Ctx.IsPlaying)
             dl.AddText(_imageMin + new Num.Vector2(8, 6), Color.Orange.ToU32(), Ctx.PlayState == PlayState.Paused ? "PAUSED" : "PLAYING");
+        else if (Ctx.PaintingTilemap != null)
+            dl.AddText(_imageMin + new Num.Vector2(8, 6), Gui.Accent.ToXna().ToU32(),
+                $"Painting tiles ({TilePalette.ToolName(Ctx.TilePaint.Tool)}): Shift erases, right-drag pans, Esc stops");
     }
 
     /// <summary>Called after layout: draws the scene into the render target.</summary>

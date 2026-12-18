@@ -11,6 +11,16 @@ namespace DoopGames.Editor;
 
 public enum PlayState { Editing, Playing, Paused }
 public enum TransformTool { Move, Rotate, Scale }
+public enum TileTool { Paint, Erase, Rectangle, Pick }
+
+/// <summary>The tile brush used to paint the selected Tilemap in the Scene view.</summary>
+public sealed class TilePaintState
+{
+    /// <summary>While true, left clicks in the Scene view paint instead of selecting and moving.</summary>
+    public bool Active;
+    public TileTool Tool = TileTool.Paint;
+    public int Tile;
+}
 
 /// <summary>Everything the editor panels share: the open project and scene, selection, undo and play mode.</summary>
 public sealed class EditorContext : IDisposable
@@ -46,6 +56,11 @@ public sealed class EditorContext : IDisposable
 
     public GameObject? Selected { get; private set; }
     public TransformTool Tool { get; set; } = TransformTool.Move;
+    public TilePaintState TilePaint { get; } = new();
+
+    /// <summary>The tilemap being painted, or null when the Scene view should select and move objects.</summary>
+    public Tilemap? PaintingTilemap =>
+        TilePaint.Active && Selected is { IsDestroyed: false } go && go.GetComponent<Tilemap>() is { } map ? map : null;
     public UndoStack Undo { get; } = new();
 
     /// <summary>Set by panels to ask the app to focus a window next frame (e.g. "Game" on play).</summary>
@@ -151,7 +166,12 @@ public sealed class EditorContext : IDisposable
 
     // ---- selection --------------------------------------------------------------------
 
-    public void Select(GameObject? go) => Selected = go is { IsDestroyed: false } ? go : null;
+    public void Select(GameObject? go)
+    {
+        var next = go is { IsDestroyed: false } ? go : null;
+        if (next?.Id != Selected?.Id) TilePaint.Active = false;
+        Selected = next;
+    }
 
     // ---- undo -------------------------------------------------------------------------
 
@@ -275,7 +295,7 @@ public sealed class EditorContext : IDisposable
 
     // ---- object operations ------------------------------------------------------------
 
-    public enum NewObjectKind { Empty, Sprite, Text, Rectangle, Circle, Camera, PhysicsBox, PhysicsCircle, Player, StaticWall, Trigger }
+    public enum NewObjectKind { Empty, Sprite, Text, Tilemap, Rectangle, Circle, Camera, PhysicsBox, PhysicsCircle, Player, StaticWall, Trigger }
 
     public GameObject? CreateObject(NewObjectKind kind, Vector2? position = null, GameObject? parent = null)
     {
@@ -299,6 +319,10 @@ public sealed class EditorContext : IDisposable
         {
             case NewObjectKind.Sprite:
                 go.AddComponent<SpriteRenderer>();
+                break;
+            case NewObjectKind.Tilemap:
+                go.AddComponent<Tilemap>();
+                go.AddComponent<TilemapCollider2D>();
                 break;
             case NewObjectKind.Text:
                 go.AddComponent<TextRenderer>().SortingLayer = 20;
