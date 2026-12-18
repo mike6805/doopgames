@@ -6,6 +6,7 @@ A 2D WYSIWYG game engine for C#, built on existing, proven libraries:
 |---|---|
 | Rendering, input, audio, windows | [MonoGame](https://monogame.net) 3.8 (DesktopGL) |
 | Physics and collision | [Aether.Physics2D](https://github.com/nkast/Aether.Physics2D) (a C# port of Box2D) |
+| Text | [FontStashSharp](https://github.com/FontStashSharp/FontStashSharp), with DejaVu Sans built in |
 | Editor GUI | [Dear ImGui](https://github.com/ocornut/imgui) via [ImGui.NET](https://github.com/ImGuiNET/ImGui.NET) |
 | Script hot-reload | [Roslyn](https://github.com/dotnet/roslyn) |
 
@@ -48,7 +49,8 @@ dotnet test
 - **Scene view**: right- or middle-drag to pan, use the wheel to zoom, click to select, and drag to move. Use the move/rotate/scale handles (`W` / `E` / `R`). Press `F` to frame the selection. Turn on **Snap** for grid snapping, or hold Ctrl to toggle it while dragging.
 - **Game view**: shows the game through the main camera. Press **Play**, then click the Game view to give the game keyboard input. **Stop** restores the scene to its state before Play.
 - **Inspector**: edits every public field and property of every component, including object references (pick one, or drag it in from the Hierarchy) and asset paths (pick one, or drag it in from Assets).
-- **Assets**: drop PNG/WAV/OGG files onto the window to import them. Drag an image into the Scene view to make a sprite, and drag a prefab in to place a copy.
+- **Tile painting**: select an object with a Tilemap, pick a tile in the Inspector's palette, and paint in the Scene view. The tools are Brush, Eraser, Rectangle and Picker. Hold Shift to erase, press `B` to start painting and `Esc` to stop. Each stroke is one undo step.
+- **Assets**: drop PNG/WAV/OGG/TTF files onto the window to import them. Drag an image into the Scene view to make a sprite, and drag a prefab in to place a copy.
 - **Undo/redo** (`Ctrl+Z` / `Ctrl+Y`), **duplicate** (`Ctrl+D`), **copy/paste**, and **save** (`Ctrl+S`). Use `Ctrl+P` to play or stop.
 - Window layout is saved and can be rearranged by docking panels; use **Window > Reset Layout** to restore the default.
 
@@ -61,6 +63,8 @@ Use **GameObject** to create a *Player (platformer)*, *Physics Box*, *Wall / Pla
 | Component | What it does |
 |---|---|
 | Sprite Renderer, Shape Renderer, Sprite Animator | Draw images, sprite-sheet animation, or solid shapes |
+| Text Renderer | Text in any .ttf/.otf font, with alignment and a drop shadow. Make it a child of the Camera for a HUD |
+| Tilemap, Tilemap Collider 2D | Levels painted from a tileset. The collider makes the tiles solid, merging them into few shapes |
 | Camera, Camera Follow | What the player sees, and keeping it on the player |
 | Rigidbody 2D, Box/Circle/Polygon Collider 2D | Physics: gravity, collisions, triggers |
 | Platformer Controller, Top-Down Controller | Movement with keyboard or gamepad |
@@ -88,6 +92,7 @@ public class Coin : Component
 - **Lifecycle**: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`
 - **Physics**: `OnCollisionEnter/Exit(Collision)`, `OnTriggerEnter/Exit(Collider2D)`, `Physics.Raycast(...)`
 - **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`
+- **Tiles and text**: `tilemap.SetTile(x, y, tile)`, `tilemap.WorldToCell(pos)`, `scoreText.Text = $"Coins: {score}"`
 - **Objects**: `GetComponent<T>()`, `AddComponent<T>()`, `Instantiate(prefabOrObject)`, `Scene.Find("Name")`, `Scene.LoadScene(path)`
 - **Inspector attributes**: `[Range]`, `[Tooltip]`, `[Header]`, `[HideInInspector]`, `[DontSerialize]`, `[AssetPath]`, `[RequireComponent]`, `[AddComponentMenu]`, `[ExecuteInEditMode]`
 
@@ -121,13 +126,21 @@ If you delete or break a script, objects keep its saved values. Fix the script a
 
 ## Shipping a game
 
-The editor writes your compiled scripts to `Library/DoopScripts.dll`. To make a standalone build, publish the player and put your project next to it in a folder named `game`:
+Use **File > Build Game** (`Ctrl+B`) and choose **Build** or **Build and Run**. The editor makes a folder (by default `Builds/<Game Name>` inside the project) that holds:
+
+- the player, with the executable named after your game
+- your project's scenes and assets in `game/`
+- your scripts, freshly compiled, in `game/Library/`
+
+Zip the folder and share it. It runs without the editor or the .NET SDK. Players need the .NET 10 runtime installed.
+
+A build targets the system the editor runs on. To build for other systems, or to bundle the .NET runtime, publish the player yourself and copy a build's `game` folder next to it:
 
 ```bash
 dotnet publish src/DoopGames.Player -c Release -r win-x64 --self-contained -o build/MyGame
 ```
 
-Then copy your project folder (including `Library/DoopScripts.dll`) to `build/MyGame/game/`. Use `linux-x64`, `osx-arm64`, and so on for other platforms. The player reads the window size, start scene and pixel-art setting from `project.doop`.
+Use `linux-x64`, `osx-arm64`, and so on for other systems. The player reads the window size, start scene and pixel-art setting from `project.doop`.
 
 ## Repository layout
 
@@ -136,7 +149,7 @@ src/DoopGames.Engine/     the runtime: GameObject, Component, Scene, physics, re
 src/DoopGames.Editor/     the editor (MonoGame + ImGui), script compiler, panels
 src/DoopGames.Player/     the standalone game player
 tests/                    engine, serialization, physics, script-compiler and sample tests
-samples/Platformer/       a small game using sprites, physics, built-in behaviours and four scripts
+samples/Platformer/       a small game using a tilemap, sprites, text, physics, built-in behaviours and four scripts
 ```
 
 ### Engine concepts
@@ -151,8 +164,8 @@ samples/Platformer/       a small game using sprites, physics, built-in behaviou
 
 Version 0.1. Natural next steps:
 
-- Text rendering (for example with FontStashSharp)
-- Tilemaps
 - An animation state machine
 - Prefab instances that stay linked to their source
-- A one-click "Build Game" in the editor
+- Auto-tiling rules (pick grass or edge tiles from their neighbours)
+- Builds for other systems from the editor
+- Screen-space UI (buttons, panels) that keeps its size at any camera zoom
