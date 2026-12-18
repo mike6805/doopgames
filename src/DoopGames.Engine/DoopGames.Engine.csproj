@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DoopGames</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Rendering, input, audio and windowing -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
+    <!-- 2D physics and collision (a Box2D port). We do not write our own. -->
+    <PackageReference Include="Aether.Physics2D.MG" Version="2.2.0" />
+  </ItemGroup>
+</Project>

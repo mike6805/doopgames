@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>DoopGames.Player</RootNamespace>
+    <AssemblyName>DoopPlayer</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DoopGames.Engine\DoopGames.Engine.csproj" />
+  </ItemGroup>
+</Project>
