@@ -1,0 +1,11 @@
+{
+  "name": "Platformer Sample",
+  "startScene": "Scenes/Main.scene",
+  "windowWidth": 1280,
+  "windowHeight": 720,
+  "fullscreen": false,
+  "allowResize": true,
+  "vSync": true,
+  "pixelArt": true,
+  "showGizmosInGame": false
+}

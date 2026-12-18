@@ -144,7 +144,8 @@ public sealed class GameObject
         else RemoveComponentImmediate(component);
     }
 
-    internal void RemoveComponentImmediate(Component component)
+    /// <summary>Removes a component right away, without lifecycle delays. Prefer <see cref="RemoveComponent"/>.</summary>
+    public void RemoveComponentImmediate(Component component)
     {
         if (component.IsDestroyed) return;
         Scene?.OnComponentRemoving(component);

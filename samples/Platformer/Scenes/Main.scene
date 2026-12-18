@@ -1,0 +1,1421 @@
+{
+  "format": "doop.scene",
+  "version": 1,
+  "name": "Main",
+  "settings": {
+    "Gravity": [
+      0,
+      980
+    ],
+    "PixelsPerMeter": 64,
+    "BackgroundColor": "#1E1E2EFF"
+  },
+  "objects": [
+    {
+      "id": "7f7973e5-0b66-5c54-84da-dc5d89304015",
+      "name": "Main Camera",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.Camera",
+          "data": {
+            "ViewHeight": 720,
+            "Zoom": 1,
+            "BackgroundColor": "#78B4EBFF"
+          }
+        },
+        {
+          "type": "DoopGames.Behaviours.CameraFollow",
+          "data": {
+            "Target": "493cb78c-3338-50bd-93dc-7d55fce522f3",
+            "Offset": [
+              0,
+              -60
+            ],
+            "Smoothing": 6,
+            "UseLimits": true,
+            "MinPosition": [
+              -500,
+              -400
+            ],
+            "MaxPosition": [
+              1500,
+              120
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3a276850-363b-5ff5-8b0c-fed9e5a18c15",
+      "name": "Game Manager",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "GameManager",
+          "data": {
+            "Player": "493cb78c-3338-50bd-93dc-7d55fce522f3",
+            "FallLimit": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "name": "Background",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "adafcb52-4c63-5aee-a755-153c250d4fce",
+      "name": "Hill 1",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -500,
+              420
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              720,
+              720
+            ],
+            "Color": "#5FA578FF",
+            "SortingLayer": -10
+          }
+        }
+      ]
+    },
+    {
+      "id": "322873a3-474c-5f5f-aa6a-0bbdb924e95e",
+      "name": "Hill 2",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              150,
+              470
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              840,
+              840
+            ],
+            "Color": "#55966EFF",
+            "SortingLayer": -10
+          }
+        }
+      ]
+    },
+    {
+      "id": "38ba4501-4357-5304-b9d5-b843a1f13aac",
+      "name": "Hill 3",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              900,
+              430
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              760,
+              760
+            ],
+            "Color": "#5FA578FF",
+            "SortingLayer": -10
+          }
+        }
+      ]
+    },
+    {
+      "id": "47546c83-73c8-5ef4-b286-70a1202e044d",
+      "name": "Hill 4",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              1500,
+              480
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              840,
+              840
+            ],
+            "Color": "#55966EFF",
+            "SortingLayer": -10
+          }
+        }
+      ]
+    },
+    {
+      "id": "ff4bcf04-aa09-5c90-9b76-bf28019c81a5",
+      "name": "Cloud 1",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -300,
+              -250
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              160,
+              56
+            ],
+            "Color": "#FFFFFFDC",
+            "SortingLayer": -9
+          }
+        }
+      ]
+    },
+    {
+      "id": "79f198d5-c279-54d3-bbbd-0b4c6bd4ba05",
+      "name": "Cloud 2",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              420,
+              -300
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              160,
+              56
+            ],
+            "Color": "#FFFFFFDC",
+            "SortingLayer": -9
+          }
+        }
+      ]
+    },
+    {
+      "id": "2de389cf-cef1-5107-8233-ec0514d73533",
+      "name": "Cloud 3",
+      "parent": "2955285f-03ad-56c6-9119-0c08dcbef05f",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              1100,
+              -220
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              160,
+              56
+            ],
+            "Color": "#FFFFFFDC",
+            "SortingLayer": -9
+          }
+        }
+      ]
+    },
+    {
+      "id": "493cb78c-3338-50bd-93dc-7d55fce522f3",
+      "name": "Player",
+      "tag": "Player",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -420,
+              200
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/hero.png",
+            "Columns": 2,
+            "SortingLayer": 10,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 1,
+            "FramesPerSecond": 4,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.Rigidbody2D",
+          "data": {
+            "BodyType": "Dynamic",
+            "GravityScale": 1.6,
+            "FixedRotation": true
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              30,
+              44
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              2
+            ],
+            "Friction": 0.0
+          }
+        },
+        {
+          "type": "DoopGames.Behaviours.PlatformerController",
+          "data": {
+            "MoveSpeed": 320,
+            "JumpSpeed": 720,
+            "AirControl": 0.8,
+            "MaxJumps": 2,
+            "FlipSprite": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "name": "Level",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "f0c792d5-b438-5696-a61a-0c5dde1f5cf9",
+      "name": "Ground West",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -300,
+              330
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              900,
+              60
+            ],
+            "Color": "#50AA5AFF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              900,
+              60
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "15d18dec-50cf-5466-a848-4d6c85a6adac",
+      "name": "Ground East",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              900,
+              330
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              800,
+              60
+            ],
+            "Color": "#50AA5AFF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              800,
+              60
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "13c52095-b4e0-5ddf-919d-1974b0f6ffd3",
+      "name": "Platform 1",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              180,
+              170
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              200,
+              24
+            ],
+            "Color": "#6E6E87FF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              200,
+              24
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ee40a1bc-3ae6-5f9e-9888-f065261684de",
+      "name": "Platform 2",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              420,
+              60
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              160,
+              24
+            ],
+            "Color": "#6E6E87FF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              160,
+              24
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "168a564a-72c6-5595-931e-06bf492ac6b3",
+      "name": "Wall",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -770,
+              120
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              40,
+              480
+            ],
+            "Color": "#6E6E87FF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              40,
+              480
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "7931e142-485f-59a2-94be-665234c92dc3",
+      "name": "Moving Platform",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              650,
+              180
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              160,
+              24
+            ],
+            "Color": "#9678C8FF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.Rigidbody2D",
+          "data": {
+            "BodyType": "Kinematic"
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              160,
+              24
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        },
+        {
+          "type": "DoopGames.Behaviours.PingPongMover",
+          "data": {
+            "Travel": [
+              0,
+              -180
+            ],
+            "Period": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "21fac3c6-abe1-594f-a0be-30359ea7fafa",
+      "name": "Spikes",
+      "parent": "ba10f676-e91d-52c3-9c36-3af602087d41",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              820,
+              288
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Rectangle",
+            "Size": [
+              80,
+              24
+            ],
+            "Color": "#DC3C46FF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              80,
+              24
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        },
+        {
+          "type": "Hazard",
+          "data": {}
+        }
+      ]
+    },
+    {
+      "id": "b1208e7e-a5bd-58cf-a1c9-4231f2c118f6",
+      "name": "Crates",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "20b11387-63cf-5197-9bbc-9f549d024917",
+      "name": "Crate 1",
+      "parent": "b1208e7e-a5bd-58cf-a1c9-4231f2c118f6",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -120,
+              268
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/crate.png",
+            "Columns": 1,
+            "SortingLayer": 0,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.Rigidbody2D",
+          "data": {}
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              64,
+              64
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "e2055f41-1b4d-5ba1-bacd-4c59e0d9dbdd",
+      "name": "Crate 2",
+      "parent": "b1208e7e-a5bd-58cf-a1c9-4231f2c118f6",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -120,
+              204
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/crate.png",
+            "Columns": 1,
+            "SortingLayer": 0,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.Rigidbody2D",
+          "data": {}
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              64,
+              64
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "7a62efd0-d688-5785-9049-5b039d4e9809",
+      "name": "Crate 3",
+      "parent": "b1208e7e-a5bd-58cf-a1c9-4231f2c118f6",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -80,
+              140
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/crate.png",
+            "Columns": 1,
+            "SortingLayer": 0,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.Rigidbody2D",
+          "data": {}
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              64,
+              64
+            ],
+            "IsTrigger": false,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "77b8c511-7322-5f26-9ce4-a6a9b0e70cc5",
+      "name": "Ball",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              260,
+              -100
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.ShapeRenderer",
+          "data": {
+            "Shape": "Circle",
+            "Size": [
+              48,
+              48
+            ],
+            "Color": "#F05A6EFF",
+            "SortingLayer": 0
+          }
+        },
+        {
+          "type": "DoopGames.Rigidbody2D",
+          "data": {}
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 24,
+            "Bounciness": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "name": "Coins",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "43624f05-07d3-5f1d-9170-d34f2c78e4a2",
+      "name": "Coin 1",
+      "parent": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              -250,
+              240
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/coin.png",
+            "Columns": 4,
+            "SortingLayer": 5,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 3,
+            "FramesPerSecond": 10,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 14,
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "Coin",
+          "data": {
+            "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "b0bf6b86-ae87-5900-96b0-3e3d23070527",
+      "name": "Coin 2",
+      "parent": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              180,
+              120
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/coin.png",
+            "Columns": 4,
+            "SortingLayer": 5,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 3,
+            "FramesPerSecond": 10,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 14,
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "Coin",
+          "data": {
+            "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "7dadf772-d126-5d09-a3a8-54e2628fcb78",
+      "name": "Coin 3",
+      "parent": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              420,
+              10
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/coin.png",
+            "Columns": 4,
+            "SortingLayer": 5,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 3,
+            "FramesPerSecond": 10,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 14,
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "Coin",
+          "data": {
+            "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "d65b43e0-9edc-5c6c-bdb7-dcbda53dff60",
+      "name": "Coin 4",
+      "parent": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              650,
+              -40
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/coin.png",
+            "Columns": 4,
+            "SortingLayer": 5,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 3,
+            "FramesPerSecond": 10,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 14,
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "Coin",
+          "data": {
+            "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "0710fd8f-3a85-5277-b326-718e668b0c7c",
+      "name": "Coin 5",
+      "parent": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              980,
+              240
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/coin.png",
+            "Columns": 4,
+            "SortingLayer": 5,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 3,
+            "FramesPerSecond": 10,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 14,
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "Coin",
+          "data": {
+            "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "2ce6b33c-3e68-5616-961d-24853eeb7876",
+      "name": "Coin 6",
+      "parent": "7ef311d4-0c2c-55fe-95e8-2fd50aaf0468",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              1100,
+              240
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/coin.png",
+            "Columns": 4,
+            "SortingLayer": 5,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteAnimator",
+          "data": {
+            "FirstFrame": 0,
+            "LastFrame": 3,
+            "FramesPerSecond": 10,
+            "Loop": true,
+            "PreviewInEditor": true
+          }
+        },
+        {
+          "type": "DoopGames.CircleCollider2D",
+          "data": {
+            "Radius": 14,
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "Coin",
+          "data": {
+            "Value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "886ed5ac-5f1d-5913-9e17-93a9b280373c",
+      "name": "Goal",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              1220,
+              252
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.SpriteRenderer",
+          "data": {
+            "Texture": "Assets/Sprites/goal.png",
+            "Columns": 1,
+            "SortingLayer": 4,
+            "Pivot": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.BoxCollider2D",
+          "data": {
+            "Size": [
+              32,
+              96
+            ],
+            "IsTrigger": true,
+            "Offset": [
+              0,
+              0
+            ],
+            "Friction": 0.4
+          }
+        },
+        {
+          "type": "Goal",
+          "data": {
+            "CelebrationSlowMotion": 0.3
+          }
+        }
+      ]
+    }
+  ]
+}

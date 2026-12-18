@@ -40,25 +40,32 @@ public static class SceneRenderer
             View = view,
             PixelSize = pixelSize,
         };
-        batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
-            pixelArt ? SamplerState.PointClamp : SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, view);
+        SamplerState? current = null;
         foreach (var r in CollectRenderers(scene))
         {
+            // Restart the batch only when the sampling mode changes, so draw order is kept.
+            var sampler = pixelArt && !r.AlwaysSmooth ? SamplerState.PointClamp : SamplerState.LinearClamp;
+            if (sampler != current)
+            {
+                if (current != null) batch.End();
+                batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, sampler, DepthStencilState.None, RasterizerState.CullNone, null, view);
+                current = sampler;
+            }
             try { r.Draw(ctx); }
             catch (Exception ex) { Log.Exception(ex, $"{r.GetType().Name}.Draw on '{r.GameObject.Name}'"); }
         }
-        batch.End();
+        if (current != null) batch.End();
 
         if (gizmos) DrawGizmos(scene, ctx, null);
     }
 
     /// <summary>Calls OnDrawGizmos on every active component.</summary>
-    public static void DrawGizmos(Scene scene, RenderContext ctx, Action<Gizmos>? extra)
+    public static void DrawGizmos(Scene scene, RenderContext ctx, Action<Gizmos>? extra, bool componentGizmos = true)
     {
         ctx.SpriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, ctx.View);
         var g = new Gizmos(ctx);
-        foreach (var go in scene.HierarchyOrder())
+        foreach (var go in componentGizmos ? scene.HierarchyOrder() : Enumerable.Empty<GameObject>())
         {
             if (!go.ActiveInHierarchy) continue;
             foreach (var c in go.Components)

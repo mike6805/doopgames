@@ -27,9 +27,19 @@ public abstract class Renderer : Component
     [Tooltip("Draw order within the same sorting layer.")]
     public int OrderInLayer { get; set; }
 
+    /// <summary>Tint (sprites) or fill colour (shapes). Alpha below 255 makes it see-through.</summary>
     public Color Color { get; set; } = Color.White;
 
+    /// <summary><see cref="Color"/> converted to the premultiplied form SpriteBatch expects.</summary>
+    protected Color DrawColor => Color.FromNonPremultiplied(Color.R, Color.G, Color.B, Color.A);
+
     public abstract void Draw(RenderContext context);
+
+    /// <summary>
+    /// True for vector-style content (shapes) that should stay smooth even when the project uses pixel-art
+    /// (nearest-neighbour) sampling for sprites.
+    /// </summary>
+    public virtual bool AlwaysSmooth => false;
 
     /// <summary>World-space bounds, used for clicking objects in the Scene view.</summary>
     public abstract Bounds? GetBounds();
@@ -106,7 +116,7 @@ public sealed class SpriteRenderer : Renderer
         var origin = new Vector2(src.Width * Pivot.X, src.Height * Pivot.Y);
         if ((fx & SpriteEffects.FlipHorizontally) != 0) origin.X = src.Width - origin.X;
         if ((fx & SpriteEffects.FlipVertically) != 0) origin.Y = src.Height - origin.Y;
-        ctx.SpriteBatch.Draw(tex, Transform.Position, src, Color, Transform.RotationRadians, origin, scale, fx, 0f);
+        ctx.SpriteBatch.Draw(tex, Transform.Position, src, DrawColor, Transform.RotationRadians, origin, scale, fx, 0f);
     }
 
     public override Bounds? GetBounds()
@@ -129,12 +139,14 @@ public sealed class ShapeRenderer : Renderer
     /// <summary>Width and height in pixels.</summary>
     public Vector2 Size { get; set; } = new(64, 64);
 
+    public override bool AlwaysSmooth => true;
+
     public override void Draw(RenderContext ctx)
     {
         var tex = Shape == ShapeType.Circle ? ctx.Primitives.Circle : ctx.Primitives.Pixel;
         var (scale, _) = SplitFlip(Transform.Scale, false, false);
         var drawScale = new Vector2(Size.X / tex.Width, Size.Y / tex.Height) * scale;
-        ctx.SpriteBatch.Draw(tex, Transform.Position, null, Color, Transform.RotationRadians,
+        ctx.SpriteBatch.Draw(tex, Transform.Position, null, DrawColor, Transform.RotationRadians,
             new Vector2(tex.Width / 2f, tex.Height / 2f), drawScale, SpriteEffects.None, 0f);
     }
 

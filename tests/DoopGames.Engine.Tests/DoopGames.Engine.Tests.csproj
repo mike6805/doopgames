@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\DoopGames.Engine\DoopGames.Engine.csproj" />
+    <ProjectReference Include="..\..\src\DoopGames.Editor\DoopGames.Editor.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

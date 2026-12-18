@@ -124,6 +124,7 @@ public class SerializationTests
     [InlineData("_maxHP", "Max HP")]
     [InlineData("HTTPServer", "HTTP Server")]
     [InlineData("Level2Boss", "Level 2 Boss")]
+    [InlineData("Rigidbody2D", "Rigidbody 2D")]
     public void Member_names_are_made_readable(string raw, string expected) =>
         Assert.Equal(expected, SerializedMember.Nicify(raw));
 }

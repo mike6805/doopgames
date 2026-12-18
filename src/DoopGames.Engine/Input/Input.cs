@@ -35,6 +35,9 @@ public static class Input
         }
         _kb = Keyboard.GetState();
         _mouse = Mouse.GetState();
+        if (Platform.SdlMouse.TryGetPosition(out var p))
+            _mouse = new MouseState(p.X, p.Y, _mouse.ScrollWheelValue, _mouse.LeftButton, _mouse.MiddleButton,
+                _mouse.RightButton, _mouse.XButton1, _mouse.XButton2, _mouse.HorizontalScrollWheelValue);
         try { _pad = Microsoft.Xna.Framework.Input.GamePad.GetState(PlayerIndex.One); } catch { _pad = default; }
     }
 

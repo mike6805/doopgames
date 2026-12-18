@@ -1,0 +1,158 @@
+# doopGames
+
+A 2D WYSIWYG game engine for C#, built on existing, proven libraries:
+
+| Job | Library |
+|---|---|
+| Rendering, input, audio, windows | [MonoGame](https://monogame.net) 3.8 (DesktopGL) |
+| Physics and collision | [Aether.Physics2D](https://github.com/nkast/Aether.Physics2D) (a C# port of Box2D) |
+| Editor GUI | [Dear ImGui](https://github.com/ocornut/imgui) via [ImGui.NET](https://github.com/ImGuiNET/ImGui.NET) |
+| Script hot-reload | [Roslyn](https://github.com/dotnet/roslyn) |
+
+doopGames adds the part those libraries leave to you: a **GameObject + Component** model, scenes and prefabs saved as JSON, and a visual editor around them.
+
+## Quick start
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```bash
+dotnet run --project src/DoopGames.Editor
+```
+
+The welcome screen lets you create a project, open one, or open the **Platformer** sample. To open the sample directly:
+
+```bash
+dotnet run --project src/DoopGames.Editor -- samples/Platformer
+```
+
+Run the tests:
+
+```bash
+dotnet test
+```
+
+## The editor
+
+```
+┌ File  Edit  GameObject  Scripts  Window  Help        [Play] [Pause] [Step] ┐
+├────────────┬───────────────────────────────────────────┬───────────────────┤
+│ Hierarchy  │  Scene | Game                             │ Inspector         │
+│            │                                           │                   │
+│ objects in │  edit the level visually / play it        │ components of the │
+│ the scene, │                                           │ selected object   │
+│ drag to    ├───────────────────────────────────────────┤ + Add Component   │
+│ parent     │  Assets | Console                         │                   │
+└────────────┴───────────────────────────────────────────┴───────────────────┘
+```
+
+- **Scene view**: right- or middle-drag to pan, use the wheel to zoom, click to select, and drag to move. Use the move/rotate/scale handles (`W` / `E` / `R`). Press `F` to frame the selection. Turn on **Snap** for grid snapping, or hold Ctrl to toggle it while dragging.
+- **Game view**: shows the game through the main camera. Press **Play**, then click the Game view to give the game keyboard input. **Stop** restores the scene to its state before Play.
+- **Inspector**: edits every public field and property of every component, including object references (pick one, or drag it in from the Hierarchy) and asset paths (pick one, or drag it in from Assets).
+- **Assets**: drop PNG/WAV/OGG files onto the window to import them. Drag an image into the Scene view to make a sprite, and drag a prefab in to place a copy.
+- **Undo/redo** (`Ctrl+Z` / `Ctrl+Y`), **duplicate** (`Ctrl+D`), **copy/paste**, and **save** (`Ctrl+S`). Use `Ctrl+P` to play or stop.
+- Window layout is saved and can be rearranged by docking panels; use **Window > Reset Layout** to restore the default.
+
+## Three ways to make a game
+
+### 1. No code
+
+Use **GameObject** to create a *Player (platformer)*, *Physics Box*, *Wall / Platform*, *Trigger Zone*, and so on. Then add ready-made components:
+
+| Component | What it does |
+|---|---|
+| Sprite Renderer, Shape Renderer, Sprite Animator | Draw images, sprite-sheet animation, or solid shapes |
+| Camera, Camera Follow | What the player sees, and keeping it on the player |
+| Rigidbody 2D, Box/Circle/Polygon Collider 2D | Physics: gravity, collisions, triggers |
+| Platformer Controller, Top-Down Controller | Movement with keyboard or gamepad |
+| Ping-Pong Mover, Rotator, Destroy After | Moving platforms, spinners, timed cleanup |
+| Scene Loader, Audio Source | Level switching and sound |
+
+### 2. Scripting
+
+**Scripts > New Script** creates a component from a template. When you save the file, the editor recompiles it in the background (usually in under 50 ms after the first build). Compile errors appear in the Console with file and line. Scripts need no `using` lines.
+
+```csharp
+public class Coin : Component
+{
+    public int Value = 1;                 // shows up in the Inspector, saved with the scene
+
+    public override void OnTriggerEnter(Collider2D other)
+    {
+        if (other.GameObject.Tag != "Player") return;
+        Scene.FindObjectOfType<GameManager>()?.AddScore(Value);
+        GameObject.Destroy();
+    }
+}
+```
+
+- **Lifecycle**: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`
+- **Physics**: `OnCollisionEnter/Exit(Collision)`, `OnTriggerEnter/Exit(Collider2D)`, `Physics.Raycast(...)`
+- **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`
+- **Objects**: `GetComponent<T>()`, `AddComponent<T>()`, `Instantiate(prefabOrObject)`, `Scene.Find("Name")`, `Scene.LoadScene(path)`
+- **Inspector attributes**: `[Range]`, `[Tooltip]`, `[Header]`, `[HideInInspector]`, `[DontSerialize]`, `[AssetPath]`, `[RequireComponent]`, `[AddComponentMenu]`, `[ExecuteInEditMode]`
+
+If you delete or break a script, objects keep its saved values. Fix the script and they come back.
+
+### 3. Expert
+
+- A `<Project>.Scripts.csproj` is generated in each project so VS Code, Rider and Visual Studio give full IntelliSense.
+- `Rigidbody2D.Body` and `Scene.Physics.World` expose the raw Aether bodies and world for joints, controllers, and anything else Box2D can do.
+- Subclass `Renderer` to draw anything with `SpriteBatch`. Override `OnDrawGizmos` for editor visualisation.
+- **Code-first**: reference `DoopGames.Engine` from any MonoGame project and skip the editor entirely:
+
+  ```csharp
+  class MyGame : DoopGame
+  {
+      public MyGame() : base(".") { }
+      protected override Scene CreateInitialScene()
+      {
+          var scene = new Scene();
+          scene.CreateGameObject("Camera").AddComponent<Camera>();
+          var box = scene.CreateGameObject("Box");
+          box.AddComponent<ShapeRenderer>();
+          box.AddComponent<Rigidbody2D>();
+          box.AddComponent<BoxCollider2D>();
+          return scene;
+      }
+  }
+  ```
+
+- Scenes (`.scene`) and prefabs (`.prefab`) are readable JSON, so you can diff, merge, or generate them.
+
+## Shipping a game
+
+The editor writes your compiled scripts to `Library/DoopScripts.dll`. To make a standalone build, publish the player and put your project next to it in a folder named `game`:
+
+```bash
+dotnet publish src/DoopGames.Player -c Release -r win-x64 --self-contained -o build/MyGame
+```
+
+Then copy your project folder (including `Library/DoopScripts.dll`) to `build/MyGame/game/`. Use `linux-x64`, `osx-arm64`, and so on for other platforms. The player reads the window size, start scene and pixel-art setting from `project.doop`.
+
+## Repository layout
+
+```
+src/DoopGames.Engine/     the runtime: GameObject, Component, Scene, physics, rendering, input, serialization
+src/DoopGames.Editor/     the editor (MonoGame + ImGui), script compiler, panels
+src/DoopGames.Player/     the standalone game player
+tests/                    engine, serialization, physics, script-compiler and sample tests
+samples/Platformer/       a small game using sprites, physics, built-in behaviours and four scripts
+```
+
+### Engine concepts
+
+- **GameObject**: has a name, tag, active flag, a `Transform`, and a list of components.
+- **Component**: base class for behaviour. The scene calls its lifecycle methods. Exceptions are caught and logged, so one bad script can't crash the editor.
+- **Transform**: position, rotation (degrees) and scale, plus the parent/child hierarchy. +Y is down, as on screen.
+- **Scene**: owns the objects and runs the loop: Start, then fixed steps (FixedUpdate + physics), then Update, then LateUpdate, then end-of-frame destroys.
+- **Units**: everything is in pixels. Physics converts to meters internally (`PixelsPerMeter`, default 64).
+
+## Project status
+
+Version 0.1. Natural next steps:
+
+- Text rendering (for example with FontStashSharp)
+- Tilemaps
+- An animation state machine
+- Prefab instances that stay linked to their source
+- A one-click "Build Game" in the editor

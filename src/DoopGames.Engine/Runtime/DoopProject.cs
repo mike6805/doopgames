@@ -64,7 +64,7 @@ public sealed class DoopProject
         System.IO.Directory.CreateDirectory(project.ScriptsDirectory);
         project.Save();
 
-        File.WriteAllText(Path.Combine(directory, ".gitignore"), "Library/\n");
+        File.WriteAllText(Path.Combine(directory, ".gitignore"), "Library/\nbin/\nobj/\n*.Scripts.csproj\n");
         Serialization.SceneSerializer.Save(StarterScene.Create(), Path.Combine(directory, project.StartScene));
         return project;
     }

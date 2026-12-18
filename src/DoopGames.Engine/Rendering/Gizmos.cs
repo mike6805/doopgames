@@ -18,6 +18,9 @@ public sealed class Gizmos
         PixelSize = ctx.PixelSize;
     }
 
+    /// <summary>Gizmo colours are given with straight alpha; SpriteBatch wants premultiplied.</summary>
+    private static Color Pm(Color c) => Color.FromNonPremultiplied(c.R, c.G, c.B, c.A);
+
     /// <summary>Size of one screen pixel in world units.</summary>
     public float PixelSize { get; }
 
@@ -26,7 +29,7 @@ public sealed class Gizmos
         var d = b - a;
         float len = d.Length();
         if (len < 0.0001f) return;
-        _batch.Draw(_pixel, a, null, color, MathF.Atan2(d.Y, d.X), new Vector2(0, 0.5f),
+        _batch.Draw(_pixel, a, null, Pm(color), MathF.Atan2(d.Y, d.X), new Vector2(0, 0.5f),
             new Vector2(len, width * PixelSize), SpriteEffects.None, 0);
     }
 
@@ -40,7 +43,7 @@ public sealed class Gizmos
         Polygon(new[] { b.Min, new Vector2(b.Max.X, b.Min.Y), b.Max, new Vector2(b.Min.X, b.Max.Y) }, color, width);
 
     public void FilledRect(Vector2 center, Vector2 size, Color color, float rotation = 0) =>
-        _batch.Draw(_pixel, center, null, color, rotation, new Vector2(0.5f), size, SpriteEffects.None, 0);
+        _batch.Draw(_pixel, center, null, Pm(color), rotation, new Vector2(0.5f), size, SpriteEffects.None, 0);
 
     public void Circle(Vector2 center, float radius, Color color, float width = 1.5f, int segments = 40)
     {
@@ -54,7 +57,7 @@ public sealed class Gizmos
     }
 
     public void FilledCircle(Vector2 center, float radius, Color color) =>
-        _batch.Draw(_circle, center, null, color, 0, new Vector2(_circle.Width / 2f), radius * 2 / _circle.Width, SpriteEffects.None, 0);
+        _batch.Draw(_circle, center, null, Pm(color), 0, new Vector2(_circle.Width / 2f), radius * 2 / _circle.Width, SpriteEffects.None, 0);
 
     public void Arrow(Vector2 from, Vector2 to, Color color, float width = 2f)
     {

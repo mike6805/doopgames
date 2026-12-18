@@ -93,7 +93,10 @@ public sealed class SerializedMember
         {
             char c = name[i];
             if (i == 0) { sb.Append(char.ToUpperInvariant(c)); continue; }
-            bool boundary = char.IsUpper(c) && (!char.IsUpper(name[i - 1]) || (i + 1 < name.Length && char.IsLower(name[i + 1])));
+            bool nextLower = i + 1 < name.Length && char.IsLower(name[i + 1]);
+            // "Rigidbody2D" -> "Rigidbody 2D", but "Level2Boss" -> "Level 2 Boss".
+            bool boundary = char.IsUpper(c)
+                            && (char.IsDigit(name[i - 1]) ? nextLower : (!char.IsUpper(name[i - 1]) || nextLower));
             if (boundary || (char.IsDigit(c) && !char.IsDigit(name[i - 1]))) sb.Append(' ');
             sb.Append(c);
         }

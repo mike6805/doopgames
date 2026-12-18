@@ -110,6 +110,9 @@ public sealed class Scene
                 yield return o;
     }
 
+    /// <summary>An object followed by all of its descendants, depth-first.</summary>
+    public static IEnumerable<GameObject> HierarchyOrderOf(GameObject root) => Flatten(root);
+
     internal static IEnumerable<GameObject> Flatten(GameObject go)
     {
         yield return go;
