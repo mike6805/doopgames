@@ -105,10 +105,25 @@ public class SampleAndScriptTests
             Assert.Equal("Coins: 0/6", scoreText.Text);
             // Touching a coin collects it and updates the HUD.
             var coin = scene.Find("Coin 1")!;
+            var beforeCoin = scene.CaptureSnapshot();
             player.Transform.Position = coin.Transform.Position;
             for (int i = 0; i < 5; i++) scene.Update(1 / 60f);
             Assert.True(coin.IsDestroyed);
             Assert.Equal("Coins: 1/6", scoreText.Text);
+
+            // Rewinding puts the coin, the score and the HUD back.
+            scene.RestoreSnapshot(beforeCoin);
+            Assert.False(coin.IsDestroyed);
+            Assert.Equal("Coins: 0/6", scoreText.Text);
+            var gm = scene.AllObjects.SelectMany(o => o.Components).First(c => c.GetType().Name == "GameManager");
+            Assert.Equal(0, (int)gm.GetType().GetProperty("Score")!.GetValue(gm)!);
+
+            // Recording every frame is cheap enough for the editor.
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 100; i++) scene.CaptureSnapshot();
+            var perFrame = sw.Elapsed.TotalMilliseconds / 100;
+            Console.WriteLine($"Snapshot of the sample: {perFrame:0.###} ms, {beforeCoin.ValueCount} values");
+            Assert.True(perFrame < 4, $"snapshot took {perFrame} ms");
             scene.Stop();
         }
         finally { ComponentTypes.Unregister(asm); }

@@ -371,6 +371,7 @@ public sealed class GuideWindow
                     Wrap("Animation: select a sprite and open the Animator tab (beside Scene and Game) to add an Animator. Add states (frame ranges), parameters, and arrows between states with conditions. Platformer/Top-Down controllers set Speed, Grounded, VelocityY and Jump for you. Click a frame under Events to play a sound or call a script method on that frame.");
                     Wrap("5. Text: GameObject > Text. For a score or HUD, drag it onto the Main Camera in the Hierarchy so it follows the view.");
                     Wrap("6. Press Play. Click the Game view to give it keyboard input. Press Stop and everything goes back to how it was.");
+                    Wrap("Missed a jump? While playing, drag the timeline next to Play/Pause/Step to rewind, change values in the Inspector, then Resume to try again from that moment.");
                     Wrap("7. File > Build Game makes a folder you can zip and share. It runs without the editor.");
                     Wrap("Scene view: right/middle-drag to pan, wheel to zoom, W/E/R = move/rotate/scale, F = frame selection, Ctrl+D duplicate, Ctrl+Z undo.");
                     ImGui.EndTabItem();

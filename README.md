@@ -48,6 +48,7 @@ dotnet test
 
 - **Scene view**: right- or middle-drag to pan, use the wheel to zoom, click to select, and drag to move. Use the move/rotate/scale handles (`W` / `E` / `R`). Press `F` to frame the selection. Turn on **Snap** for grid snapping, or hold Ctrl to toggle it while dragging.
 - **Game view**: shows the game through the main camera. Press **Play**, then click the Game view to give the game keyboard input. **Stop** restores the scene to its state before Play.
+- **Rewind timeline**: while playing, the last 10 seconds are recorded. Drag the timeline next to Play/Pause/Step to go back in time; this pauses the game. Positions, physics, animations, scores and private script variables all rewind, and destroyed objects come back. Inspect or change anything in the Inspector, then press **Resume** or **Step** to carry on from that moment. Mark a field `[DontRewind]` to keep its value through rewinds.
 - **Inspector**: edits every public field and property of every component, including object references (pick one, or drag it in from the Hierarchy) and asset paths (pick one, or drag it in from Assets).
 - **Tile painting**: select an object with a Tilemap, pick a tile in the Inspector's palette, and paint in the Scene view. The tools are Brush, Eraser, Rectangle and Picker. Hold Shift to erase, press `B` to start painting and `Esc` to stop. Each stroke is one undo step.
 - **Animator panel**: edit an animation state machine as a graph. States are runs of sprite-sheet frames, and arrows are transitions with conditions such as `Speed > 30`. Right-click to add states and transitions. The panel follows the selected object. **Animation events** run something on a chosen frame. Click a frame in the state's frame strip, then pick a method from the object's scripts, or a built-in: `PlaySound` (pick a sound file) or `Destroy`. During Play, the current state is highlighted and you can change parameters live to test transitions. Changes save straight away, and `Ctrl+Z` undoes them while the panel has focus.
@@ -106,6 +107,7 @@ If you delete or break a script, objects keep its saved values. Fix the script a
 ### 3. Expert
 
 - A `<Project>.Scripts.csproj` is generated in each project so VS Code, Rider and Visual Studio give full IntelliSense.
+- `scene.CaptureSnapshot()` / `scene.RestoreSnapshot(s)` save and restore the complete state of a running scene, the same machinery as the rewind timeline. Use it for checkpoints, replays or undo in your own game.
 - `Rigidbody2D.Body` and `Scene.Physics.World` expose the raw Aether bodies and world for joints, controllers, and anything else Box2D can do.
 - Subclass `Renderer` to draw anything with `SpriteBatch`. Override `OnDrawGizmos` for editor visualisation.
 - **Code-first**: reference `DoopGames.Engine` from any MonoGame project and skip the editor entirely:

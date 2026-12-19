@@ -32,6 +32,9 @@ public sealed class GameRuntime : ISceneHost, IDisposable
     public bool Paused { get; set; }
     public bool ShowGizmos { get; set; }
 
+    /// <summary>When set, every frame is recorded so the game can be rewound (the editor's timeline). Off in builds.</summary>
+    public SnapshotRecorder? Recorder { get; set; }
+
     /// <summary>Raised after a new scene starts (e.g. so the editor can refresh its hierarchy).</summary>
     public event Action<Scene>? SceneStarted;
 
@@ -44,6 +47,7 @@ public sealed class GameRuntime : ISceneHost, IDisposable
         scene.Assets = Assets;
         scene.Host = this;
         scene.Play();
+        Recorder?.Clear(); // snapshots belong to the old scene
         SceneStarted?.Invoke(scene);
     }
 
@@ -65,7 +69,11 @@ public sealed class GameRuntime : ISceneHost, IDisposable
         var cam = Camera.FindMain(Scene);
         Input.ScreenToWorld = cam != null ? p => cam.ScreenToWorld(p, viewportSize) : null;
 
-        if (!Paused) Scene.Update(deltaSeconds);
+        if (!Paused)
+        {
+            Scene.Update(deltaSeconds);
+            if (_pendingScene == null) Recorder?.Record(Scene);
+        }
         if (_pendingScene != null)
         {
             var next = _pendingScene;

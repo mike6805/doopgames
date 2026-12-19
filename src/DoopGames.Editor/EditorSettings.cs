@@ -12,6 +12,8 @@ public sealed class EditorSettings
     public bool ShowGrid { get; set; } = true;
     public bool ShowColliders { get; set; } = true;
     public string ExternalEditor { get; set; } = "";
+    /// <summary>How many seconds of play the rewind timeline keeps (0 turns recording off).</summary>
+    public float RewindSeconds { get; set; } = 10f;
 
     public static string ConfigDirectory
     {

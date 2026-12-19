@@ -283,6 +283,51 @@ public sealed class Scene
         }
     }
 
+    // ---- snapshots ----------------------------------------------------------------------
+
+    /// <summary>Saves the complete state of the playing scene. See <see cref="SceneSnapshot"/>.</summary>
+    public SceneSnapshot CaptureSnapshot()
+    {
+        var s = new SceneSnapshot
+        {
+            Frame = DoopGames.Time.FrameCount,
+            Time = DoopGames.Time.TotalTime,
+            TimeScale = DoopGames.Time.TimeScale,
+            FixedAccumulator = _fixedAccumulator,
+        };
+        s.Objects.AddRange(_objects);
+        s.Roots.AddRange(_roots);
+        foreach (var go in _objects)
+        {
+            s.States.Add(StateCopier.Capture(go));
+            s.States.Add(StateCopier.Capture(go.Transform));
+            foreach (var c in go.Components)
+                if (c is not Transform) s.States.Add(StateCopier.Capture(c));
+        }
+        Physics?.CaptureBodies(s.Bodies);
+        return s;
+    }
+
+    /// <summary>
+    /// Puts the scene back exactly as it was when <paramref name="snapshot"/> was taken. No lifecycle methods run:
+    /// objects simply are as they were.
+    /// </summary>
+    public void RestoreSnapshot(SceneSnapshot snapshot)
+    {
+        _objects.Clear();
+        _objects.AddRange(snapshot.Objects);
+        _roots.Clear();
+        _roots.AddRange(snapshot.Roots);
+        _destroyQueue.Clear();
+        _destroyQueueSet.Clear();
+        foreach (var state in snapshot.States) StateCopier.Restore(state);
+        _fixedAccumulator = snapshot.FixedAccumulator;
+        DoopGames.Time.FrameCount = snapshot.Frame;
+        DoopGames.Time.TotalTime = snapshot.Time;
+        DoopGames.Time.TimeScale = snapshot.TimeScale;
+        Physics?.RestoreBodies(snapshot.Bodies);
+    }
+
     // ---- game loop --------------------------------------------------------------------
 
     /// <summary>Starts the game: creates the physics world and calls Awake/OnEnable on everything.</summary>

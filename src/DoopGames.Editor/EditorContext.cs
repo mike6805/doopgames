@@ -318,7 +318,9 @@ public sealed class EditorContext : IDisposable
         var snapshot = SceneSerializer.Serialize(EditScene);
         var playScene = SceneSerializer.Deserialize(snapshot);
         Runtime = new GameRuntime(GraphicsDevice, Assets, Project);
-        Runtime.SceneStarted += s => { if (Selected?.Scene != s) Selected = null; };
+        Runtime.SceneStarted += s => { if (Selected?.Scene != s) Selected = null; TimelineCursor = null; };
+        if (Settings.RewindSeconds > 0) Runtime.Recorder = new SnapshotRecorder((int)(Settings.RewindSeconds * 60));
+        TimelineCursor = null;
         Input.Reset();
         Runtime.Start(playScene, ScenePath);
         PlayState = PlayState.Playing;
@@ -331,6 +333,47 @@ public sealed class EditorContext : IDisposable
         if (Runtime == null) return;
         PlayState = PlayState == PlayState.Paused ? PlayState.Playing : PlayState.Paused;
         Runtime.Paused = PlayState == PlayState.Paused;
+        if (PlayState == PlayState.Playing) BranchTimeline();
+    }
+
+    // ---- rewind timeline --------------------------------------------------------------
+
+    /// <summary>The recorded frame being shown while rewound, or null when at the live end of the recording.</summary>
+    public int? TimelineCursor { get; private set; }
+
+    public SnapshotRecorder? Recorder => Runtime?.Recorder;
+
+    /// <summary>Pauses and shows recorded frame <paramref name="index"/> (0 = oldest kept).</summary>
+    public void ScrubTo(int index)
+    {
+        if (Runtime?.Scene is not { } scene || Recorder is not { Count: > 0 } rec) return;
+        if (PlayState == PlayState.Playing) { PlayState = PlayState.Paused; Runtime.Paused = true; }
+        index = Math.Clamp(index, 0, rec.Count - 1);
+        if (index == TimelineCursor) return;
+        scene.RestoreSnapshot(rec[index]);
+        TimelineCursor = index == rec.Count - 1 ? null : index;
+    }
+
+    public void StepBack()
+    {
+        if (Recorder is not { Count: > 0 } rec) return;
+        ScrubTo((TimelineCursor ?? rec.Count - 1) - 1);
+    }
+
+    /// <summary>Runs one frame from where the timeline is. If rewound, the recorded future is replaced.</summary>
+    public void StepForward(Vector2 viewportSize)
+    {
+        if (Runtime == null) return;
+        if (PlayState == PlayState.Playing) { PlayState = PlayState.Paused; Runtime.Paused = true; }
+        BranchTimeline();
+        Runtime.Step(viewportSize);
+    }
+
+    /// <summary>Continuing from a rewound frame starts a new future: forget the old one.</summary>
+    private void BranchTimeline()
+    {
+        if (TimelineCursor is { } c) Recorder?.TruncateAfter(c);
+        TimelineCursor = null;
     }
 
     public void Stop()
@@ -339,6 +382,7 @@ public sealed class EditorContext : IDisposable
         var selected = Selected?.Id;
         Runtime?.Dispose();
         Runtime = null;
+        TimelineCursor = null;
         PlayState = PlayState.Editing;
         Input.Reset();
         Time.TimeScale = 1;

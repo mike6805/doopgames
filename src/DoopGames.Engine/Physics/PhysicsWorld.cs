@@ -43,6 +43,34 @@ public sealed class PhysicsWorld : IDisposable
         public Vector2 BuiltScale;
     }
 
+    /// <summary>A body's motion, saved in snapshots (positions come from the transforms).</summary>
+    internal readonly record struct BodyState(GameObject Owner, Vector2 LinearVelocity, float AngularVelocity, bool Awake);
+
+    internal void CaptureBodies(List<BodyState> into)
+    {
+        Flush();
+        foreach (var (go, e) in _entries)
+            into.Add(new BodyState(go, e.Body.LinearVelocity, e.Body.AngularVelocity, e.Body.Awake));
+    }
+
+    /// <summary>Throws away every body and builds them again from the restored objects, with their saved motion.</summary>
+    internal void RestoreBodies(List<BodyState> bodies)
+    {
+        foreach (var e in _entries.Values) World.Remove(e.Body);
+        _entries.Clear();
+        _dirty.Clear();
+        _events.Clear();
+        foreach (var go in _scene.AllObjects) _dirty.Add(go);
+        Flush();
+        foreach (var b in bodies)
+            if (_entries.TryGetValue(b.Owner, out var e))
+            {
+                e.Body.LinearVelocity = b.LinearVelocity;
+                e.Body.AngularVelocity = b.AngularVelocity;
+                e.Body.Awake = b.Awake;
+            }
+    }
+
     private readonly record struct PendingEvent(bool Enter, Collider2D Self, Collider2D Other, Vector2 Normal, Vector2 Point);
 
     internal PhysicsWorld(Scene scene)

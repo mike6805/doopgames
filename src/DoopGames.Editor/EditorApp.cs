@@ -394,9 +394,50 @@ public sealed class EditorApp : Game
         ImGui.EndMainMenuBar();
     }
 
+    /// <summary>The rewind timeline: drag back through the last seconds of play, then Resume or Step to continue from there.</summary>
+    private void DrawTimeline()
+    {
+        var rec = _ctx.Recorder!;
+        if (ImGui.Button("<", new Num.Vector2(24, 0))) _ctx.StepBack();
+        Gui.Tooltip("Back one frame");
+
+        ImGui.SameLine();
+        var size = new Num.Vector2(260, ImGui.GetFrameHeight());
+        var min = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton("##timeline", size);
+        bool hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(min, min + size, ImGui.GetColorU32(new Num.Vector4(0.12f, 0.12f, 0.15f, 1)), 4);
+
+        int count = rec.Count;
+        if (count > 0)
+        {
+            // Filled part = how much of the buffer is recorded; the handle = the frame shown.
+            float filled = count / (float)rec.Capacity;
+            var recEnd = new Num.Vector2(min.X + size.X * filled, min.Y + size.Y);
+            dl.AddRectFilled(min, recEnd, ImGui.GetColorU32(new Num.Vector4(0.3f, 0.45f, 0.7f, 0.55f)), 4);
+            int shown = _ctx.TimelineCursor ?? count - 1;
+            float x = min.X + size.X * filled * (count <= 1 ? 1 : shown / (float)(count - 1));
+            dl.AddRectFilled(new Num.Vector2(x - 2, min.Y), new Num.Vector2(x + 2, min.Y + size.Y), ImGui.GetColorU32(new Num.Vector4(1f, 0.6f, 0.2f, 1)), 2);
+
+            if (ImGui.IsItemActive() && count > 1)
+            {
+                float t = Math.Clamp((ImGui.GetMousePos().X - min.X) / Math.Max(1, size.X * filled), 0, 1);
+                _ctx.ScrubTo((int)MathF.Round(t * (count - 1)));
+            }
+            float behind = _ctx.TimelineCursor is { } c ? rec[count - 1].Time - rec[c].Time : 0;
+            var label = behind > 0 ? $"rewound {behind:0.00} s" : $"{rec.Seconds:0.0} s recorded";
+            var ts = ImGui.CalcTextSize(label);
+            dl.AddText(min + (size - ts) / 2, ImGui.GetColorU32(ImGuiCol.Text), label);
+        }
+        if (hovered)
+            ImGui.SetTooltip("Rewind: drag back through the last seconds of play (it pauses).\n" +
+                             "Inspect or change anything, then Resume or Step to carry on from that moment.");
+    }
+
     private void DrawPlayControls()
     {
-        float width = 230;
+        float width = 230 + (_ctx.IsPlaying && _ctx.Recorder != null ? 330 : 0);
         ImGui.SetCursorPosX((ImGui.GetWindowWidth() - width) / 2);
         var playing = _ctx.IsPlaying;
         if (playing) ImGui.PushStyleColor(ImGuiCol.Button, new Num.Vector4(0.85f, 0.45f, 0.15f, 1f));
@@ -405,13 +446,10 @@ public sealed class EditorApp : Game
         Gui.Tooltip(playing ? "Stop and restore the scene (Ctrl+P)" : "Run the scene (Ctrl+P)");
         ImGui.BeginDisabled(!playing);
         if (ImGui.Button(_ctx.PlayState == PlayState.Paused ? "Resume" : "Pause", new Num.Vector2(70, 0))) _ctx.TogglePause();
-        if (ImGui.Button("Step", new Num.Vector2(60, 0)) && _ctx.Runtime != null)
-        {
-            if (_ctx.PlayState != PlayState.Paused) _ctx.TogglePause();
-            _ctx.Runtime.Step(_gameView.ViewportSize);
-        }
+        if (ImGui.Button("Step", new Num.Vector2(60, 0))) _ctx.StepForward(_gameView.ViewportSize);
         Gui.Tooltip("Advance one frame");
         ImGui.EndDisabled();
+        if (playing && _ctx.Recorder != null) DrawTimeline();
 
         if (_ctx.Scripts is { HasErrors: true })
         {
