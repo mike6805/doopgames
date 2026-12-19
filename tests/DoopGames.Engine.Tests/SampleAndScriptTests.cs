@@ -222,3 +222,40 @@ public class BuildTests
     public void Build_names_are_safe_file_names(string name, string expected) =>
         Assert.Equal(expected, DoopGames.Editor.Building.GameBuilder.SafeFileName(name));
 }
+
+[Collection("Engine")]
+public class EjectTests
+{
+    public static IEnumerable<object[]> EjectableTypes() =>
+        ComponentTypes.All.Where(DoopGames.Editor.Scripting.ComponentEjector.CanEject).Select(t => new object[] { t.FullName! });
+
+    [Fact]
+    public void The_built_in_behaviours_can_be_ejected()
+    {
+        var names = ComponentTypes.All.Where(DoopGames.Editor.Scripting.ComponentEjector.CanEject).Select(t => t.Name).ToList();
+        Assert.Contains("PlatformerController", names);
+        Assert.Contains("CameraFollow", names);
+        Assert.Contains("SpriteAnimator", names);
+        Assert.DoesNotContain("Rigidbody2D", names);
+    }
+
+    [Theory]
+    [MemberData(nameof(EjectableTypes))]
+    public void Ejected_scripts_compile_and_keep_every_setting(string typeName)
+    {
+        var type = ComponentTypes.All.First(t => t.FullName == typeName);
+        var newName = "My" + type.Name;
+        var source = DoopGames.Editor.Scripting.ComponentEjector.MakeScript(type, newName);
+        Assert.Contains($"class {newName}", source);
+        Assert.DoesNotContain("AddComponentMenu", source);
+        Assert.DoesNotContain("namespace", source);
+
+        var result = ScriptCompiler.Compile(new[] { ($"{newName}.cs", source) }, "EjectTest" + type.Name);
+        Assert.True(result.Success, string.Join("\n", result.Errors) + "\n\n" + source);
+        Assert.Empty(result.Errors); // not even warnings
+        var ejected = System.Reflection.Assembly.Load(result.Assembly!).GetType(newName)!;
+        Assert.True(typeof(Component).IsAssignableFrom(ejected));
+        // Same saved fields, so swapping the component keeps the object's settings.
+        Assert.Equal(SerializedMember.For(type).Select(m => m.Name + ":" + m.Type), SerializedMember.For(ejected).Select(m => m.Name + ":" + m.Type));
+    }
+}

@@ -179,7 +179,9 @@ public sealed class NameDialog
         if (_openRequested) { ImGui.OpenPopup("##namedialog"); _openRequested = false; }
         if (!ImGui.BeginPopupModal("##namedialog", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoTitleBar)) return;
         ImGui.TextColored(Gui.Accent, _title);
-        ImGui.Text(_prompt);
+        ImGui.PushTextWrapPos(420);
+        ImGui.TextWrapped(_prompt);
+        ImGui.PopTextWrapPos();
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
         ImGui.SetNextItemWidth(360);
         bool enter = Gui.InputString("##v", ref _value, 512, ImGuiInputTextFlags.EnterReturnsTrue);
@@ -375,6 +377,7 @@ public sealed class GuideWindow
                 }
                 if (ImGui.BeginTabItem("Scripting"))
                 {
+                    Wrap("Start from what works: right-click a built-in behaviour in the Inspector (e.g. Platformer Controller) > Eject to Script. Its code becomes your own script, swapped in with the same settings, ready to change.");
                     Wrap("Assets > Scripts > right-click > C# Script creates a component from a template. Save the file and the editor recompiles it in the background; errors show in the Console.");
                     Wrap("Public fields and properties appear in the Inspector and are saved. Decorate them with [Range(0, 10)], [Tooltip(\"...\")], [Header(\"...\")] or [HideInInspector].");
                     Code("""

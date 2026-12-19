@@ -15,5 +15,7 @@
   <ItemGroup>
     <!-- DejaVu Sans, the default font for Text Renderer (free licence, see Resources/DejaVu-LICENSE.txt) -->
     <EmbeddedResource Include="Resources\DejaVuSans.ttf" LogicalName="DoopGames.DefaultFont.ttf" />
+    <!-- The source of the built-in behaviours, so the editor can "Eject to Script" them into a project. -->
+    <EmbeddedResource Include="Behaviours\*.cs;Animation\SpriteAnimator.cs" LogicalName="DoopGames.Source.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

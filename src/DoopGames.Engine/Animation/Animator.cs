@@ -88,6 +88,12 @@ public sealed class Animator : Component
     public void SetTrigger(string name) => Set(name, 1);
     public void ResetTrigger(string name) => Set(name, 0);
 
+    /// <summary>Sets a parameter only if the controller has it (no warning otherwise). Handy for reusable scripts.</summary>
+    public void TrySetFloat(string name, float value) { if (HasParameter(name)) SetFloat(name, value); }
+    public void TrySetInt(string name, int value) { if (HasParameter(name)) SetInt(name, value); }
+    public void TrySetBool(string name, bool value) { if (HasParameter(name)) SetBool(name, value); }
+    public void TrySetTrigger(string name) { if (HasParameter(name)) SetTrigger(name); }
+
     public float GetFloat(string name) => _values.TryGetValue(name, out var v) ? v : 0;
     public int GetInt(string name) => (int)MathF.Round(GetFloat(name));
     public bool GetBool(string name) => GetFloat(name) != 0;

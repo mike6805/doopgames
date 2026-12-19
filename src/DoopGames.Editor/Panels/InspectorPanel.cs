@@ -96,6 +96,13 @@ public sealed class InspectorPanel : Panel
                 foreach (var m in SerializedMember.For(type)) m.SetValue(c, m.GetValue(fresh));
                 Validate(c);
             }
+            if (!Ctx.IsPlaying && Scripting.ComponentEjector.CanEject(type))
+            {
+                ImGui.Separator();
+                if (ImGui.MenuItem("Eject to Script...")) Ctx.FocusWindowRequest = "eject:" + type.FullName;
+                Gui.Tooltip("Copy this built-in's code into your Scripts folder as your own component, and use it here instead. " +
+                            "Then change anything about how it works.");
+            }
             if (c.GetType().Assembly != typeof(Component).Assembly && ImGui.MenuItem("Edit Script"))
                 Ctx.FocusWindowRequest = "open-script:" + type.Name;
             ImGui.EndPopup();

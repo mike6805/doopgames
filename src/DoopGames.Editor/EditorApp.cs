@@ -278,6 +278,15 @@ public sealed class EditorApp : Game
                 _nameDialog.Open("Save as Prefab", "Saved under Assets/Prefabs. Drag it into a scene to place copies.", go.Name, ".prefab",
                     name => _ctx.SavePrefab(go, $"Assets/Prefabs/{name}"));
                 break;
+            case var s when s.StartsWith("eject:") && _ctx.Selected is { } target:
+                if (ComponentTypes.Resolve(s["eject:".Length..]) is { } ejectType)
+                    _nameDialog.Open("Eject to Script",
+                        $"Copies the code of {SerializedMember.Nicify(ejectType.Name)} into Scripts/ as your own component and uses it on '{target.Name}'. " +
+                        "Settings are kept. Class name:",
+                        Editor.Scripting.ComponentEjector.SuggestName(ejectType, n => ComponentTypes.Resolve(n) != null || File.Exists(Path.Combine(_ctx.Project!.ScriptsDirectory, n + ".cs"))),
+                        ".cs",
+                        name => { if (_ctx.EjectComponent(ejectType, name, target) is { } file) _assets.OpenExternally(file); });
+                break;
             case var s when s.StartsWith("open-animator:"):
                 _animator.Open = true;
                 _animator.OpenFile(s["open-animator:".Length..]);

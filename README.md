@@ -75,6 +75,8 @@ Use **GameObject** to create a *Player (platformer)*, *Physics Box*, *Wall / Pla
 
 ### 2. Scripting
 
+**Eject to Script** is the bridge from no code to code. Right-click a built-in behaviour in the Inspector, such as Platformer Controller or Camera Follow, and choose **Eject to Script...**. Its source is copied into your `Scripts` folder as your own component (for example `MyPlatformerController`), and it replaces the built-in on that object with every setting kept. From then on it's yours to change.
+
 **Scripts > New Script** creates a component from a template. When you save the file, the editor recompiles it in the background (usually in under 50 ms after the first build). Compile errors appear in the Console with file and line. Scripts need no `using` lines.
 
 ```csharp

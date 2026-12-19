@@ -228,6 +228,59 @@ public sealed class EditorContext : IDisposable
         IsDirty = true;
     }
 
+    // ---- eject to script --------------------------------------------------------------
+
+    /// <summary>
+    /// Copies a built-in component's code into Scripts/ as <paramref name="className"/>, compiles it, and swaps it in
+    /// for the built-in on <paramref name="target"/>, keeping its settings. Returns the new file's path, or null.
+    /// </summary>
+    public string? EjectComponent(Type type, string className, GameObject target)
+    {
+        if (Project == null || Scripts == null || EditScene == null) return null;
+        if (IsPlaying) { Log.Warn("Stop playing before ejecting a component."); return null; }
+        className = new string(className.Where(c => char.IsLetterOrDigit(c) || c == '_').ToArray());
+        if (className.Length == 0 || char.IsDigit(className[0])) { Log.Error("Pick a class name made of letters and digits, starting with a letter."); return null; }
+        if (className == type.Name || ComponentTypes.Resolve(className) != null)
+        {
+            Log.Error($"There's already a component called {className}. Pick another name.");
+            return null;
+        }
+        var path = Path.Combine(Project.ScriptsDirectory, className + ".cs");
+        if (File.Exists(path)) { Log.Error($"{Project.ToRelative(path)} already exists. Pick another name."); return null; }
+
+        Directory.CreateDirectory(Project.ScriptsDirectory);
+        File.WriteAllText(path, Scripting.ComponentEjector.MakeScript(type, className));
+        var targetId = target.Id;
+        if (!Scripts.Recompile() || ComponentTypes.Resolve(className) is not { } newType)
+        {
+            Log.Error($"The ejected script didn't compile, so '{target.Name}' still uses the built-in {type.Name}. Fix or delete {Project.ToRelative(path)}.");
+            return path;
+        }
+
+        // Recompiling reloaded the scene, so look the object up again.
+        var go = EditScene.FindById(targetId);
+        if (go == null) return path;
+        RecordUndo($"Eject {SerializedMember.Nicify(type.Name)}");
+        foreach (var old in go.Components.Where(c => c.GetType() == type).ToList())
+        {
+            int index = go.Components.ToList().IndexOf(old);
+            var copy = go.AddComponent(newType);
+            foreach (var m in SerializedMember.For(type))
+            {
+                var target2 = SerializedMember.For(newType).FirstOrDefault(n => n.Name == m.Name && n.Type == m.Type);
+                if (target2 == null) continue;
+                try { target2.SetValue(copy, m.GetValue(old)); }
+                catch (Exception ex) { Log.Warn($"Couldn't copy {m.Name}: {ex.Message}"); }
+            }
+            copy.Enabled = old.Enabled;
+            go.RemoveComponentImmediate(old);
+            go.MoveComponent(copy, index);
+        }
+        Log.Info($"Ejected {SerializedMember.Nicify(type.Name)} to {Project.ToRelative(path)}. '{go.Name}' now uses {className}; " +
+                 "other objects keep the built-in. Edit the file and save: it recompiles automatically.");
+        return path;
+    }
+
     // ---- scripts reload ---------------------------------------------------------------
 
     private string? _reloadSnapshot;

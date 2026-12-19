@@ -45,9 +45,9 @@ public sealed class PlatformerController : Component
         // Feed an Animator, if there is one, with the standard parameter names.
         if (_body != null && GetComponent<Animator>() is { } anim)
         {
-            AnimatorFeed.Float(anim, "Speed", MathF.Abs(_body.Velocity.X));
-            AnimatorFeed.Float(anim, "VelocityY", _body.Velocity.Y);
-            AnimatorFeed.Bool(anim, "Grounded", IsGrounded);
+            anim.TrySetFloat("Speed", MathF.Abs(_body.Velocity.X));
+            anim.TrySetFloat("VelocityY", _body.Velocity.Y);
+            anim.TrySetBool("Grounded", IsGrounded);
         }
     }
 
@@ -67,7 +67,7 @@ public sealed class PlatformerController : Component
             v.Y = -JumpSpeed;
             _jumpsLeft--;
             IsGrounded = false;
-            if (GetComponent<Animator>() is { } anim && anim.HasParameter("Jump")) anim.SetTrigger("Jump");
+            GetComponent<Animator>()?.TrySetTrigger("Jump");
         }
         _jumpQueued = false;
         _body.Velocity = v;
@@ -110,9 +110,9 @@ public sealed class TopDownController : Component
             Transform.RotationRadians = MathF.Atan2(move.Y, move.X);
         if (GetComponent<Animator>() is { } anim)
         {
-            AnimatorFeed.Float(anim, "Speed", move.Length());
-            AnimatorFeed.Float(anim, "MoveX", move.X / MathF.Max(1, Speed));
-            AnimatorFeed.Float(anim, "MoveY", move.Y / MathF.Max(1, Speed));
+            anim.TrySetFloat("Speed", move.Length());
+            anim.TrySetFloat("MoveX", move.X / MathF.Max(1, Speed));
+            anim.TrySetFloat("MoveY", move.Y / MathF.Max(1, Speed));
         }
     }
 }
@@ -223,19 +223,5 @@ public sealed class SceneLoader : Component
     private void Load()
     {
         if (!string.IsNullOrEmpty(TargetScene)) Scene?.LoadScene(TargetScene);
-    }
-}
-
-/// <summary>Sets Animator parameters only when the controller has them, so behaviours work with any controller.</summary>
-internal static class AnimatorFeed
-{
-    public static void Float(Animator anim, string name, float value)
-    {
-        if (anim.HasParameter(name)) anim.SetFloat(name, value);
-    }
-
-    public static void Bool(Animator anim, string name, bool value)
-    {
-        if (anim.HasParameter(name)) anim.SetBool(name, value);
     }
 }
