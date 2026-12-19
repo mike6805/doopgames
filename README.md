@@ -169,7 +169,7 @@ samples/Platformer/       a small game using a tilemap, an animated hero, text, 
 
 ## Project status
 
-Version 0.1. Natural next steps:
+Version 0.1. Multiplayer is being designed: see [docs/design/netcode.md](docs/design/netcode.md). Other natural next steps:
 
 - Blending between animation states
 - Prefab instances that stay linked to their source
