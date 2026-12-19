@@ -43,7 +43,8 @@
         }
       ],
       "graphX": -60,
-      "graphY": -70
+      "graphY": -70,
+      "events": []
     },
     {
       "name": "Run",
@@ -69,7 +70,19 @@
         }
       ],
       "graphX": 150,
-      "graphY": -70
+      "graphY": -70,
+      "events": [
+        {
+          "frame": 2,
+          "function": "PlaySound",
+          "argument": "Assets/Sounds/step.wav"
+        },
+        {
+          "frame": 4,
+          "function": "PlaySound",
+          "argument": "Assets/Sounds/step.wav"
+        }
+      ]
     },
     {
       "name": "Jump",
@@ -95,7 +108,14 @@
         }
       ],
       "graphX": -60,
-      "graphY": 90
+      "graphY": 90,
+      "events": [
+        {
+          "frame": 6,
+          "function": "PlaySound",
+          "argument": "Assets/Sounds/jump.wav"
+        }
+      ]
     },
     {
       "name": "Fall",
@@ -121,7 +141,8 @@
         }
       ],
       "graphX": 150,
-      "graphY": 90
+      "graphY": 90,
+      "events": []
     }
   ],
   "anyStateTransitions": [

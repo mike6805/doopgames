@@ -50,7 +50,7 @@ dotnet test
 - **Game view**: shows the game through the main camera. Press **Play**, then click the Game view to give the game keyboard input. **Stop** restores the scene to its state before Play.
 - **Inspector**: edits every public field and property of every component, including object references (pick one, or drag it in from the Hierarchy) and asset paths (pick one, or drag it in from Assets).
 - **Tile painting**: select an object with a Tilemap, pick a tile in the Inspector's palette, and paint in the Scene view. The tools are Brush, Eraser, Rectangle and Picker. Hold Shift to erase, press `B` to start painting and `Esc` to stop. Each stroke is one undo step.
-- **Animator panel**: edit an animation state machine as a graph. States are runs of sprite-sheet frames, and arrows are transitions with conditions such as `Speed > 30`. Right-click to add states and transitions. The panel follows the selected object. During Play, the current state is highlighted and you can change parameters live to test transitions. Changes save straight away, and `Ctrl+Z` undoes them while the panel has focus.
+- **Animator panel**: edit an animation state machine as a graph. States are runs of sprite-sheet frames, and arrows are transitions with conditions such as `Speed > 30`. Right-click to add states and transitions. The panel follows the selected object. **Animation events** run something on a chosen frame. Click a frame in the state's frame strip, then pick a method from the object's scripts, or a built-in: `PlaySound` (pick a sound file) or `Destroy`. During Play, the current state is highlighted and you can change parameters live to test transitions. Changes save straight away, and `Ctrl+Z` undoes them while the panel has focus.
 - **Assets**: drop PNG/WAV/OGG/TTF files onto the window to import them. Drag an image into the Scene view to make a sprite, and drag a prefab in to place a copy.
 - **Undo/redo** (`Ctrl+Z` / `Ctrl+Y`), **duplicate** (`Ctrl+D`), **copy/paste**, and **save** (`Ctrl+S`). Use `Ctrl+P` to play or stop.
 - Window layout is saved and can be rearranged by docking panels; use **Window > Reset Layout** to restore the default.
@@ -94,7 +94,7 @@ public class Coin : Component
 - **Lifecycle**: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`
 - **Physics**: `OnCollisionEnter/Exit(Collision)`, `OnTriggerEnter/Exit(Collider2D)`, `Physics.Raycast(...)`
 - **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`
-- **Animation**: `animator.SetFloat("Speed", v)`, `SetBool`, `SetTrigger("Attack")`, `Play("Hurt")`, `CurrentState`, `StateChanged += (from, to) => ...`
+- **Animation**: `animator.SetFloat("Speed", v)`, `SetBool`, `SetTrigger("Attack")`, `Play("Hurt")`, `CurrentState`, `StateChanged += (from, to) => ...`. An animation event named `DealDamage` with argument `10` calls `void DealDamage(int amount)` on any of the object's scripts. `animator.EventFired += e => ...` sees every event.
 - **Tiles and text**: `tilemap.SetTile(x, y, tile)`, `tilemap.WorldToCell(pos)`, `scoreText.Text = $"Coins: {score}"`
 - **Objects**: `GetComponent<T>()`, `AddComponent<T>()`, `Instantiate(prefabOrObject)`, `Scene.Find("Name")`, `Scene.LoadScene(path)`
 - **Inspector attributes**: `[Range]`, `[Tooltip]`, `[Header]`, `[HideInInspector]`, `[DontSerialize]`, `[AssetPath]`, `[RequireComponent]`, `[AddComponentMenu]`, `[ExecuteInEditMode]`
@@ -167,7 +167,7 @@ samples/Platformer/       a small game using a tilemap, an animated hero, text, 
 
 Version 0.1. Natural next steps:
 
-- Animation events (call a method on a given frame) and blending between states
+- Blending between animation states
 - Prefab instances that stay linked to their source
 - Auto-tiling rules (pick grass or edge tiles from their neighbours)
 - Builds for other systems from the editor

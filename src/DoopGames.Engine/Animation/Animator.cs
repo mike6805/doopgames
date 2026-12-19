@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
 namespace DoopGames;
 
 /// <summary>
@@ -16,6 +20,7 @@ public sealed class Animator : Component
     private readonly HashSet<string> _warned = new();
     private AnimatorController? _controller;
     private AnimatorState? _state;
+    private int _lastStep = -1;
 
     [AssetPath(AssetKind.Animator), Tooltip("The .animator file to play. Double-click it in Assets to edit it.")]
     public string Controller { get; set; } = "";
@@ -40,6 +45,9 @@ public sealed class Animator : Component
 
     /// <summary>Raised with (from, to) whenever the state changes.</summary>
     public event Action<string, string>? StateChanged;
+
+    /// <summary>Raised for every animation event, before it's delivered to the object's components.</summary>
+    public event Action<AnimationEvent>? EventFired;
 
     /// <summary>The loaded controller (or null if none is set or it can't be read).</summary>
     public AnimatorController? GetController()
@@ -129,6 +137,128 @@ public sealed class Animator : Component
         if (!TryTransition(c, c.AnyStateTransitions, fromAnyState: true))
             TryTransition(c, _state.Transitions, fromAnyState: false);
         Apply();
+        FireEvents();
+    }
+
+    // ---- animation events -------------------------------------------------------------
+
+    /// <summary>Fires the events of every frame shown since the last update, so none are skipped at low frame rates.</summary>
+    private void FireEvents()
+    {
+        var state = _state;
+        if (state == null) return;
+        int step = state.StepAt(StateTime);
+        if (step <= _lastStep) return;
+        int from = Math.Max(_lastStep + 1, step - 256); // don't replay hundreds of loops after a long pause
+        _lastStep = step;
+        if (state.Events.Count == 0) return;
+        for (int s = from; s <= step; s++)
+        {
+            int frame = state.FrameForStep(s);
+            foreach (var ev in state.Events.ToArray())
+            {
+                if (ev.Frame != frame) continue;
+                Fire(ev, state);
+                if (_state != state || IsDestroyed) return; // the event changed state or destroyed the object
+            }
+        }
+    }
+
+    private void Fire(AnimationEvent ev, AnimatorState state)
+    {
+        ev.State = state.Name;
+        try { EventFired?.Invoke(ev); }
+        catch (Exception ex) { Log.Exception(ex, $"Animation event '{ev.Function}' handler"); }
+        if (string.IsNullOrWhiteSpace(ev.Function)) return;
+
+        bool handled = false;
+        foreach (var c in GameObject.Components.ToArray())
+        {
+            if (c == this || !c.Enabled || c.IsDestroyed) continue;
+            var method = FindHandler(c.GetType(), ev.Function);
+            if (method == null) continue;
+            handled = true;
+            try
+            {
+                var p = method.GetParameters();
+                method.Invoke(c, p.Length == 0 ? null : new[] { ConvertArgument(ev, p[0].ParameterType) });
+            }
+            catch (TargetInvocationException ex) { Log.Exception(ex.InnerException ?? ex, $"{c.GetType().Name}.{ev.Function} (animation event)"); }
+        }
+        if (!handled) handled = RunBuiltIn(ev);
+        if (!handled && EventFired == null && _warned.Add("event:" + ev.Function))
+            Log.Warn($"Animation event on '{GameObject.Name}' ({state.Name}, frame {ev.Frame}): no component has a method called {ev.Function}.");
+    }
+
+    /// <summary>Events that work without any script.</summary>
+    public static readonly string[] BuiltInEvents = { "PlaySound", "Destroy" };
+
+    private bool RunBuiltIn(AnimationEvent ev)
+    {
+        switch (ev.Function)
+        {
+            case "PlaySound":
+                if (GetComponent<AudioSource>() is { } source) source.PlayOneShot(ev.Argument);
+                else
+                {
+                    try { Scene?.Assets?.GetSound(ev.Argument)?.Play(); }
+                    catch (Exception ex) when (ex is Microsoft.Xna.Framework.Audio.NoAudioHardwareException
+                                                   or Microsoft.Xna.Framework.Audio.InstancePlayLimitException) { }
+                }
+                return true;
+            case "Destroy":
+                GameObject.Destroy();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static readonly ConditionalWeakTable<Type, Dictionary<string, MethodInfo?>> Handlers = new();
+    private static readonly Type[] ArgumentTypes = { typeof(string), typeof(int), typeof(float), typeof(bool), typeof(AnimationEvent) };
+
+    /// <summary>A method that can receive an event: no parameters, or one string/int/float/bool/AnimationEvent.</summary>
+    public static MethodInfo? FindHandler(Type type, string name)
+    {
+        var table = Handlers.GetOrCreateValue(type);
+        lock (table)
+        {
+            if (table.TryGetValue(name, out var cached)) return cached;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var found = type.GetMethods(flags).FirstOrDefault(m => m.Name == name && !m.IsGenericMethod && IsHandlerSignature(m));
+            table[name] = found;
+            return found;
+        }
+    }
+
+    /// <summary>
+    /// The methods of a component type that animation events can call (for the editor's suggestions).
+    /// Built-in components offer their public methods; your scripts offer private ones too.
+    /// </summary>
+    public static IEnumerable<MethodInfo> GetHandlers(Type type)
+    {
+        for (var t = type; t != null && t != typeof(Component) && t != typeof(object); t = t.BaseType)
+            foreach (var m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly
+                                            | (t.Assembly == typeof(Component).Assembly ? 0 : BindingFlags.NonPublic)))
+                if (!m.IsSpecialName && !m.IsGenericMethod && IsHandlerSignature(m) && m.ReturnType == typeof(void)
+                    && m.GetBaseDefinition().DeclaringType != typeof(Component))
+                    yield return m;
+    }
+
+    private static bool IsHandlerSignature(MethodInfo m)
+    {
+        var p = m.GetParameters();
+        return p.Length == 0 || (p.Length == 1 && ArgumentTypes.Contains(p[0].ParameterType));
+    }
+
+    private static object? ConvertArgument(AnimationEvent ev, Type type)
+    {
+        var a = ev.Argument?.Trim() ?? "";
+        if (type == typeof(AnimationEvent)) return ev;
+        if (type == typeof(int)) return int.TryParse(a, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? i : 0;
+        if (type == typeof(float)) return float.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var f) ? f : 0f;
+        if (type == typeof(bool)) return a == "1" || a.Equals("true", StringComparison.OrdinalIgnoreCase) || a.Equals("yes", StringComparison.OrdinalIgnoreCase);
+        return ev.Argument ?? "";
     }
 
     private bool TryTransition(AnimatorController c, List<AnimatorTransition> transitions, bool fromAnyState)
@@ -156,6 +286,7 @@ public sealed class Animator : Component
         var from = _state?.Name ?? "";
         _state = state;
         StateTime = 0;
+        _lastStep = -1;
         Apply();
         StateChanged?.Invoke(from, state.Name);
     }

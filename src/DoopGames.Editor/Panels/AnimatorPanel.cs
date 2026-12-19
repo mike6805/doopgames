@@ -400,6 +400,7 @@ public sealed class AnimatorPanel : Panel
         ImGui.EndDisabled();
 
         DrawPreview(s, live);
+        DrawEvents(s, live);
 
         if (s.Transitions.Count > 0)
         {
@@ -413,10 +414,9 @@ public sealed class AnimatorPanel : Panel
         }
     }
 
-    /// <summary>An animated preview of a state's frames.</summary>
-    private void DrawPreview(AnimatorState s, Animator? live)
+    /// <summary>The sheet a state shows: its own, or the selected object's Sprite Renderer texture and grid.</summary>
+    private (Texture2D tex, int cols, int rows)? ResolveSheet(AnimatorState s, Animator? live)
     {
-        // The sheet: the state's own, or the Sprite Renderer's of the selected object.
         string texPath = s.Texture;
         int cols = s.Columns, rows = s.Rows;
         if (string.IsNullOrEmpty(texPath) && (live?.GameObject ?? Ctx.Selected)?.GetComponent<SpriteRenderer>() is { } sr)
@@ -425,9 +425,14 @@ public sealed class AnimatorPanel : Panel
             cols = sr.Columns;
             rows = sr.Rows;
         }
-        if (string.IsNullOrEmpty(texPath) || Ctx.Assets?.GetTexture(texPath) is not { } tex) return;
-        cols = Math.Max(1, cols);
-        rows = Math.Max(1, rows);
+        if (string.IsNullOrEmpty(texPath) || Ctx.Assets?.GetTexture(texPath) is not { } tex) return null;
+        return (tex, Math.Max(1, cols), Math.Max(1, rows));
+    }
+
+    /// <summary>An animated preview of a state's frames.</summary>
+    private void DrawPreview(AnimatorState s, Animator? live)
+    {
+        if (ResolveSheet(s, live) is not var (tex, cols, rows)) return;
         int frame = s.FrameAt((float)(ImGui.GetTime() % 1000));
         if (frame >= cols * rows) { ImGui.TextColored(Gui.Warning, $"Frame {frame} is past the end of the sheet ({cols * rows} frames)."); return; }
         float fw = tex.Width / (float)cols, fh = tex.Height / (float)rows;
@@ -441,6 +446,124 @@ public sealed class AnimatorPanel : Panel
         ImGui.Image(_imgui.BindTexture(tex), size, uv0, uv1);
         ImGui.SameLine();
         ImGui.TextDisabled($"frame {frame}\n{s.FrameCount} frames\n{s.Duration:0.##} s");
+    }
+
+    // ---- animation events -------------------------------------------------------------
+
+    private void DrawEvents(AnimatorState s, Animator? live)
+    {
+        ImGui.Spacing();
+        ImGui.TextColored(Gui.Accent, "Events");
+        ImGui.SameLine();
+        ImGui.TextDisabled("(?)");
+        Gui.Tooltip("Run something on a particular frame: call a method on one of the object's scripts, or use a built-in:\n" +
+                    "PlaySound (argument: a sound file) or Destroy. Click a frame below to add one.");
+
+        // A strip of the state's frames in play order; frames with events get a marker. Click one to add an event.
+        var sheet = ResolveSheet(s, live);
+        var dl = ImGui.GetWindowDrawList();
+        float cell = 34, avail = ImGui.GetContentRegionAvail().X;
+        int perRow = Math.Max(1, (int)(avail / (cell + 2)));
+        int count = Math.Min(s.FrameCount, 64);
+        int playing = s.FrameAt((float)(ImGui.GetTime() % 1000));
+        for (int k = 0; k < count; k++)
+        {
+            int frame = s.FrameForStep(k);
+            if (k % perRow != 0) ImGui.SameLine(0, 2);
+            var p = ImGui.GetCursorScreenPos();
+            ImGui.PushID(1000 + k);
+            if (ImGui.InvisibleButton("##frame", new Num.Vector2(cell)))
+                s.Events.Add(new AnimationEvent { Frame = frame, Function = SuggestFunctions(live).FirstOrDefault() ?? "PlaySound" });
+            bool hover = ImGui.IsItemHovered();
+            ImGui.PopID();
+            dl.AddRectFilled(p, p + new Num.Vector2(cell), ImGui.GetColorU32(new Num.Vector4(0, 0, 0, hover ? 0.45f : 0.25f)), 3);
+            if (sheet is var (tex, cols, rows) && frame < cols * rows)
+            {
+                float fw = tex.Width / (float)cols, fh = tex.Height / (float)rows;
+                float k2 = Math.Min((cell - 4) / fw, (cell - 4) / fh);
+                var size = new Num.Vector2(fw * k2, fh * k2);
+                var min = p + (new Num.Vector2(cell) - size) / 2;
+                var uv0 = new Num.Vector2(frame % cols * fw / tex.Width, frame / cols * fh / tex.Height);
+                dl.AddImage(_imgui.BindTexture(tex), min, min + size, uv0, uv0 + new Num.Vector2(fw / tex.Width, fh / tex.Height));
+            }
+            else dl.AddText(p + new Num.Vector2(4, 8), ImGui.GetColorU32(ImGuiCol.TextDisabled), frame.ToString());
+            if (frame == playing) dl.AddRect(p, p + new Num.Vector2(cell), ImGui.GetColorU32(new Num.Vector4(1, 1, 1, 0.5f)), 3);
+            int events = s.Events.Count(e => e.Frame == frame);
+            if (events > 0)
+            {
+                var c = p + new Num.Vector2(cell - 7, 7);
+                dl.AddCircleFilled(c, 5, ImGui.GetColorU32(new Num.Vector4(1f, 0.6f, 0.2f, 1)));
+                if (events > 1) dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * 0.7f, c - new Num.Vector2(3, 5), 0xFF000000, events.ToString());
+            }
+            if (hover)
+                ImGui.SetTooltip($"Frame {frame}" + string.Concat(s.Events.Where(e => e.Frame == frame).Select(e => $"\n- {e.Function}({e.Argument})")) +
+                                 "\nClick to add an event here.");
+        }
+
+        // The list.
+        AnimationEvent? remove = null;
+        var suggestions = SuggestFunctions(live).ToList();
+        foreach (var (ev, i) in s.Events.OrderBy(e => s.FrameCount == 0 ? 0 : StepOf(s, e.Frame)).Select((e, i) => (e, i)).ToList())
+        {
+            ImGui.PushID(2000 + i);
+            ImGui.Separator();
+            int frame = ev.Frame;
+            ImGui.SetNextItemWidth(70);
+            if (ImGui.DragInt("##f", ref frame, 0.1f, Math.Min(s.FirstFrame, s.LastFrame), Math.Max(s.FirstFrame, s.LastFrame), "frame %d")) ev.Frame = frame;
+            if (!s.ContainsFrame(ev.Frame)) { ImGui.SameLine(); ImGui.TextColored(Gui.Warning, "!"); Gui.Tooltip("This frame isn't part of the state any more, so the event won't fire."); }
+            ImGui.SameLine();
+            var fn = ev.Function;
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - 50);
+            if (Gui.InputString("##fn", ref fn, 64)) ev.Function = fn.Trim();
+            ImGui.SameLine(0, 2);
+            if (ImGui.ArrowButton("##pick", ImGuiDir.Down)) ImGui.OpenPopup("functions");
+            Gui.Tooltip("Pick a method from the object's scripts, or a built-in.");
+            if (ImGui.BeginPopup("functions"))
+            {
+                foreach (var name in suggestions)
+                    if (ImGui.Selectable(name, name == ev.Function)) ev.Function = name;
+                if (suggestions.Count == 0) ImGui.TextDisabled("No scripts with suitable methods on this object.");
+                ImGui.EndPopup();
+            }
+            ImGui.SameLine();
+            if (ImGui.SmallButton("x")) remove = ev;
+
+            if (ev.Function == "PlaySound")
+            {
+                Gui.Label("Sound");
+                if (_drawer.AssetField("##arg", AssetKind.Sound, ev.Argument, out var snd)) ev.Argument = snd;
+            }
+            else if (ev.Function != "Destroy")
+            {
+                var arg = ev.Argument;
+                Gui.Label("Argument", "Passed to the method if it takes a string, int, float or bool.");
+                if (Gui.InputString("##arg", ref arg, 256)) ev.Argument = arg;
+                var target = (live?.GameObject ?? Ctx.Selected)?.Components
+                    .FirstOrDefault(c => c is not Animator && Animator.FindHandler(c.GetType(), ev.Function) != null);
+                if (ev.Function.Length > 0 && Ctx.Selected != null && target == null)
+                    ImGui.TextColored(Gui.Warning, $"No component on '{(live?.GameObject ?? Ctx.Selected)!.Name}' has {ev.Function}().");
+            }
+            ImGui.PopID();
+        }
+        if (remove != null) s.Events.Remove(remove);
+    }
+
+    private static int StepOf(AnimatorState s, int frame) =>
+        Enumerable.Range(0, s.FrameCount).FirstOrDefault(k => s.FrameForStep(k) == frame, int.MaxValue);
+
+    /// <summary>Method names events could call on the selected object, then the built-ins.</summary>
+    private IEnumerable<string> SuggestFunctions(Animator? live)
+    {
+        var go = live?.GameObject ?? Ctx.Selected;
+        var names = new List<string>();
+        if (go != null)
+            foreach (var c in go.Components)
+                if (c is not Animator and not Serialization.MissingComponent)
+                    foreach (var m in Animator.GetHandlers(c.GetType()))
+                        if (!names.Contains(m.Name)) names.Add(m.Name);
+        foreach (var b in Animator.BuiltInEvents)
+            if (!names.Contains(b)) names.Add(b);
+        return names;
     }
 
     private void DrawTransition(AnimatorController c, AnimatorTransition t)

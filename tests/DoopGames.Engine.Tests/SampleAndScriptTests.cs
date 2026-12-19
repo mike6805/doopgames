@@ -88,6 +88,16 @@ public class SampleAndScriptTests
             for (int i = 0; i < 60; i++) scene.Update(1 / 60f);
             Assert.Empty(changes);
             Assert.True(heroAnim.NormalizedTime > 0.9f, $"Idle should keep playing, time was {heroAnim.NormalizedTime}");
+            // Run's footstep events play sounds; with or without an audio device, nothing errors.
+            var fired = new List<string>();
+            heroAnim.EventFired += e => fired.Add($"{e.Function}:{e.Argument}");
+            player.GetComponent<Behaviours.PlatformerController>()!.Enabled = false; // it would set Speed back to 0
+            heroAnim.SetFloat("Speed", 300);
+            for (int i = 0; i < 20; i++) scene.Update(1 / 60f);
+            Assert.Equal("Run", heroAnim.CurrentState);
+            Assert.Contains("PlaySound:Assets/Sounds/step.wav", fired);
+            Assert.True(errorsBefore == Log.Entries.Count(e => e.Level == LogLevel.Error),
+                string.Join("\n", Log.Entries.Where(e => e.Level == LogLevel.Error).Select(e => e.Message)));
             // The camera followed the player.
             Assert.True(Vector2.Distance(follow.Transform.Position, player.Transform.Position + follow.Offset) < 200);
             // The HUD text (a component reference) was found and filled in.

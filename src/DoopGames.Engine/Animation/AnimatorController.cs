@@ -58,6 +58,23 @@ public sealed class AnimatorTransition
     public List<AnimatorCondition> Conditions { get; set; } = new();
 }
 
+/// <summary>
+/// "On frame N, call Function(Argument)". The Animator calls a method with that name on the object's components
+/// (with no parameters, or one string, int, float, bool or <see cref="AnimationEvent"/> parameter).
+/// Built in, for no-code use: <c>PlaySound</c> (argument: a sound file) and <c>Destroy</c>.
+/// </summary>
+public sealed class AnimationEvent
+{
+    /// <summary>The sprite-sheet frame the event fires on (the same numbering as First/Last frame).</summary>
+    public int Frame { get; set; }
+    public string Function { get; set; } = "";
+    /// <summary>Optional text passed to the method; converted to a number or bool if the method wants one.</summary>
+    public string Argument { get; set; } = "";
+
+    /// <summary>The state that fired the event (set while it's being delivered).</summary>
+    [JsonIgnore] public string State { get; internal set; } = "";
+}
+
 /// <summary>One animation: a run of frames from a sprite sheet.</summary>
 public sealed class AnimatorState
 {
@@ -71,6 +88,8 @@ public sealed class AnimatorState
     public float FramesPerSecond { get; set; } = 8f;
     public bool Loop { get; set; } = true;
     public List<AnimatorTransition> Transitions { get; set; } = new();
+    /// <summary>Things to do on particular frames, e.g. play a footstep sound.</summary>
+    public List<AnimationEvent> Events { get; set; } = new();
 
     /// <summary>Where the node sits in the Animator panel.</summary>
     public float GraphX { get; set; }
@@ -81,12 +100,24 @@ public sealed class AnimatorState
     [JsonIgnore] public float Duration => FrameCount / MathF.Max(0.01f, FramesPerSecond);
 
     /// <summary>The sheet frame to show after <paramref name="time"/> seconds in this state.</summary>
-    public int FrameAt(float time)
+    public int FrameAt(float time) => FrameForStep(StepAt(time));
+
+    /// <summary>How many frame changes have happened after <paramref name="time"/> seconds (not wrapped by looping).</summary>
+    public int StepAt(float time)
     {
-        int index = (int)MathF.Floor(MathF.Max(0, time) * MathF.Max(0.01f, FramesPerSecond));
-        index = Loop ? index % FrameCount : Math.Min(index, FrameCount - 1);
+        int step = (int)MathF.Floor(MathF.Max(0, time) * MathF.Max(0.01f, FramesPerSecond));
+        return Loop ? step : Math.Min(step, FrameCount - 1);
+    }
+
+    /// <summary>The sheet frame shown at a step (see <see cref="StepAt"/>).</summary>
+    public int FrameForStep(int step)
+    {
+        int index = Loop ? step % FrameCount : Math.Min(step, FrameCount - 1);
         return LastFrame >= FirstFrame ? FirstFrame + index : FirstFrame - index;
     }
+
+    /// <summary>True if a sheet frame is part of this state's run.</summary>
+    public bool ContainsFrame(int frame) => frame >= Math.Min(FirstFrame, LastFrame) && frame <= Math.Max(FirstFrame, LastFrame);
 }
 
 /// <summary>

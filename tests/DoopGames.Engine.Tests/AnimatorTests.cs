@@ -164,4 +164,115 @@ public class AnimatorTests
         Assert.Equal("Idle", anim.CurrentState);
         scene.Stop();
     }
+
+    // ---- animation events -------------------------------------------------------------
+
+    private static (Scene scene, Animator anim, EventRecorder rec) EventSetup(AnimatorState state)
+    {
+        var scene = new Scene();
+        var go = scene.CreateGameObject("Hero");
+        var anim = go.AddComponent<Animator>();
+        var rec = go.AddComponent<EventRecorder>();
+        anim.SetController(new AnimatorController { States = { state } });
+        scene.Play();
+        return (scene, anim, rec);
+    }
+
+    [Fact]
+    public void Events_call_methods_with_converted_arguments()
+    {
+        var run = new AnimatorState
+        {
+            Name = "Run", FirstFrame = 2, LastFrame = 5, FramesPerSecond = 10,
+            Events =
+            {
+                new AnimationEvent { Frame = 2, Function = "Step" },
+                new AnimationEvent { Frame = 3, Function = "Hit", Argument = "7" },
+                new AnimationEvent { Frame = 4, Function = "Say", Argument = "hello" },
+                new AnimationEvent { Frame = 5, Function = "Info" },
+            },
+        };
+        var (scene, _, rec) = EventSetup(run);
+        Run(scene, 0.35f); // 4 frames at 10 fps; stop before it loops
+        Assert.Equal(new[] { "Step", "Hit:7", "Say:hello", "Info:Run@5" }, rec.Calls);
+    }
+
+    [Fact]
+    public void Events_fire_once_per_loop_and_are_not_skipped_when_frames_are()
+    {
+        var spin = new AnimatorState
+        {
+            Name = "Spin", FirstFrame = 0, LastFrame = 3, FramesPerSecond = 40,
+            Events = { new AnimationEvent { Frame = 1, Function = "Step" } },
+        };
+        var (scene, _, rec) = EventSetup(spin);
+        // Big steps: each update jumps several frames.
+        for (int i = 0; i < 10; i++) scene.Update(0.1f); // 1 s at 40 fps = 40 frames = 10 loops
+        Assert.Equal(10, rec.Calls.Count(c => c == "Step"));
+    }
+
+    [Fact]
+    public void Non_looping_events_fire_once()
+    {
+        var attack = new AnimatorState
+        {
+            Name = "Attack", FirstFrame = 0, LastFrame = 2, FramesPerSecond = 10, Loop = false,
+            Events = { new AnimationEvent { Frame = 2, Function = "Step" } },
+        };
+        var (scene, _, rec) = EventSetup(attack);
+        Run(scene, 2f);
+        Assert.Single(rec.Calls);
+    }
+
+    [Fact]
+    public void Destroy_event_removes_the_object_and_the_csharp_event_sees_everything()
+    {
+        var boom = new AnimatorState
+        {
+            Name = "Boom", FirstFrame = 0, LastFrame = 3, FramesPerSecond = 10, Loop = false,
+            Events = { new AnimationEvent { Frame = 3, Function = "Destroy" } },
+        };
+        var (scene, anim, _) = EventSetup(boom);
+        var seen = new List<string>();
+        anim.EventFired += e => seen.Add($"{e.Function}@{e.State}");
+        Run(scene, 0.5f);
+        Assert.Equal(new[] { "Destroy@Boom" }, seen);
+        Assert.True(anim.GameObject.IsDestroyed);
+    }
+
+    [Fact]
+    public void Events_do_not_fire_while_editing()
+    {
+        var scene = new Scene();
+        var go = scene.CreateGameObject("Hero");
+        var anim = go.AddComponent<Animator>();
+        var rec = go.AddComponent<EventRecorder>();
+        anim.SetController(new AnimatorController
+        {
+            States = { new AnimatorState { Name = "Idle", FirstFrame = 0, LastFrame = 1, Events = { new AnimationEvent { Frame = 0, Function = "Step" } } } },
+        });
+        for (int i = 0; i < 60; i++) scene.EditorUpdate(1 / 60f);
+        Assert.Empty(rec.Calls);
+    }
+
+    [Fact]
+    public void Editor_lists_methods_events_can_call()
+    {
+        var names = Animator.GetHandlers(typeof(EventRecorder)).Select(m => m.Name).ToList();
+        Assert.Contains("Step", names);
+        Assert.Contains("Hit", names);
+        Assert.DoesNotContain("Update", names); // lifecycle methods aren't offered
+        Assert.DoesNotContain("TooMany", names);
+    }
+}
+
+public class EventRecorder : Component
+{
+    public readonly List<string> Calls = new();
+    public void Step() => Calls.Add("Step");
+    public void Hit(int damage) => Calls.Add($"Hit:{damage}");
+    private void Say(string text) => Calls.Add($"Say:{text}");
+    public void Info(AnimationEvent e) => Calls.Add($"Info:{e.State}@{e.Frame}");
+    public void TooMany(int a, int b) { }
+    public override void Update() { }
 }

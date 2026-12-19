@@ -17,6 +17,7 @@ public sealed class AssetManager : IDisposable
     private readonly Dictionary<string, FontSystem> _fonts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reportedMissing = new(StringComparer.OrdinalIgnoreCase);
     private Texture2D? _missing;
+    private static bool _warnedNoAudio;
 
     public AssetManager(GraphicsDevice? graphicsDevice, string rootDirectory)
     {
@@ -86,6 +87,12 @@ public sealed class AssetManager : IDisposable
                 }
             }
             else Log.Warn($"Sound not found: {relativePath}");
+        }
+        catch (NoAudioHardwareException)
+        {
+            // No sound device (a server, a muted VM): play silently instead of reporting every sound as an error.
+            if (!_warnedNoAudio) Log.Warn("No audio device found, so sounds are muted.");
+            _warnedNoAudio = true;
         }
         catch (Exception ex)
         {
