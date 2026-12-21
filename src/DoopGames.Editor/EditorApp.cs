@@ -100,22 +100,20 @@ public sealed class EditorApp : Game
         }
     }
 
-    private static void LoadFont(ImGuiIOPtr io)
+    /// <summary>
+    /// Uses the engine's built-in font (DejaVu Sans), so the editor looks the same on every computer
+    /// without depending on which fonts are installed.
+    /// </summary>
+    private static unsafe void LoadFont(ImGuiIOPtr io)
     {
-        string[] candidates =
-        {
-            @"C:\Windows\Fonts\segoeui.ttf",
-            "/System/Library/Fonts/SFNS.ttf",
-            "/System/Library/Fonts/Helvetica.ttc",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/TTF/DejaVuSans.ttf",
-            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        };
-        var font = candidates.FirstOrDefault(File.Exists);
-        if (font != null) io.Fonts.AddFontFromFileTTF(font, 16f);
-        else io.Fonts.AddFontDefault();
+        var data = Assets.AssetManager.DefaultFontData;
+        // ImGui reads the font from unmanaged memory; it stays allocated for the life of the editor.
+        var ptr = Marshal.AllocHGlobal(data.Length);
+        Marshal.Copy(data, 0, ptr, data.Length);
+        var config = ImGuiNative.ImFontConfig_ImFontConfig();
+        config->FontDataOwnedByAtlas = 0; // we own the memory, so ImGui mustn't free it
+        io.Fonts.AddFontFromMemoryTTF(ptr, data.Length, 16f, config);
+        ImGuiNative.ImFontConfig_destroy(config);
     }
 
     private static void ApplyStyle()

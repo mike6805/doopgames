@@ -63,7 +63,10 @@ public sealed class BuildWindow(EditorContext ctx, FolderBrowser browser, Action
                                       "Microsoft GDK, with its config and artwork, plus scripts that package it as .msixvc and install it for testing.",
                 BuildTarget.XboxConsole => "For Xbox Series X|S and Xbox One. Makes the same GDK layout around a console build of the player, which " +
                                            "you make with MonoGame's Xbox platform (approved Xbox console developers only), plus packaging and dev kit scripts.",
-                _ => $"A folder that runs on {PlatformName} (this computer's system). Zip it and share it; players need the .NET {Environment.Version.Major} runtime.",
+                _ => $"A folder that runs on {PlatformName} (this computer's system). Zip it and share it; " +
+                     (PlayerProvider.IsSelfContained(GameBuilder.BundledPlayerDirectory)
+                         ? "players don't need to install anything."
+                         : $"players need the .NET {Environment.Version.Major} runtime (editors run from source make builds that rely on it)."),
             });
             ImGui.PopStyleColor();
             ImGui.PopTextWrapPos();

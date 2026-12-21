@@ -14,13 +14,37 @@ doopGames adds the part those libraries leave to you: a **GameObject + Component
 
 ## Quick start
 
+### Use it
+
+Download the zip for your system from the repository's **Releases** page, unzip it, and double-click:
+
+| System | Open |
+|---|---|
+| Windows | `doopGames.exe` |
+| macOS | `doopGames.app` (the first time, right-click it and choose **Open**: it isn't signed by an Apple developer account yet) |
+| Linux | `doopGames` |
+
+Nothing else needs installing: .NET is included. The welcome screen lets you create a project, open one, or open the **Platformer** sample. Games you build from it are self-contained too.
+
+### Make the downloads
+
+```bash
+./build/publish.sh win-x64
+```
+
+Use `osx-arm64` (Apple silicon), `osx-x64` (Intel Macs) or `linux-x64` for the other systems. The result is a ready-to-run folder and a zip in `dist/`. Any system can build for any other with the .NET 10 SDK. Mac apps should be built on a Mac, so they get signed and open on Apple silicon.
+
+The **Release** workflow in `.github/workflows` does this for all four. Run it from the Actions tab, or push a tag such as `v0.2.0` to publish a GitHub release with the zips.
+
+### Work on the engine
+
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
 dotnet run --project src/DoopGames.Editor
 ```
 
-The welcome screen lets you create a project, open one, or open the **Platformer** sample. To open the sample directly:
+To open the sample directly:
 
 ```bash
 dotnet run --project src/DoopGames.Editor -- samples/Platformer

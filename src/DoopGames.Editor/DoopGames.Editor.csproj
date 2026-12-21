@@ -23,8 +23,9 @@
     These targets build the player and put it there (on build and on publish).
   -->
   <Target Name="BundlePlayer" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="$(PlayerProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
-    <MSBuild Projects="$(PlayerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+    <!-- The everyday (portable) player: ignore any runtime chosen for a publish, which PublishPlayer handles. -->
+    <MSBuild Projects="$(PlayerProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained" />
+    <MSBuild Projects="$(PlayerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained">
       <Output TaskParameter="TargetOutputs" ItemName="_DoopPlayerTarget" />
     </MSBuild>
     <PropertyGroup>
@@ -37,6 +38,8 @@
   </Target>
 
   <Target Name="PublishPlayer" AfterTargets="Publish">
+    <!-- The player must be restored for this runtime first: build/publish.sh does that
+         (dotnet restore src/DoopGames.Player -r <rid>). -->
     <MSBuild Projects="$(PlayerProject)" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))Player/" />
   </Target>
 </Project>

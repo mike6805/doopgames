@@ -23,6 +23,11 @@ public static class PlayerProvider
         var shipped = Path.Combine(AppContext.BaseDirectory, "Players", rid);
         if (HasPlayer(shipped)) return new Result(shipped, "Using the player shipped with the editor.");
 
+        // A published editor carries a self-contained player for its own system in "Player".
+        var bundled = GameBuilder.BundledPlayerDirectory;
+        if (rid == System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier.Replace("win10-", "win-") && IsSelfContained(bundled))
+            return new Result(bundled, "Using the editor's own player.");
+
         var cache = CacheDirectory(rid);
         if (HasPlayer(cache)) return new Result(cache, "Using the cached player.");
 
@@ -60,6 +65,11 @@ public static class PlayerProvider
     }
 
     private static bool HasPlayer(string dir) => File.Exists(Path.Combine(dir, "DoopPlayer.dll"));
+
+    /// <summary>True if the folder holds a player with the .NET runtime included.</summary>
+    public static bool IsSelfContained(string dir) =>
+        HasPlayer(dir) && (File.Exists(Path.Combine(dir, "coreclr.dll")) || File.Exists(Path.Combine(dir, "libcoreclr.so"))
+                           || File.Exists(Path.Combine(dir, "libcoreclr.dylib")));
 
     /// <summary>The player's .csproj, found by walking up from the editor to the doopGames source folder.</summary>
     private static string? FindPlayerProject()
