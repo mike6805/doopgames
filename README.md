@@ -141,7 +141,18 @@ Use **File > Build Game** (`Ctrl+B`) and choose **Build** or **Build and Run**. 
 
 Zip the folder and share it. It runs without the editor or the .NET SDK. Players need the .NET 10 runtime installed.
 
-A build targets the system the editor runs on. To build for other systems, or to bundle the .NET runtime, publish the player yourself and copy a build's `game` folder next to it:
+### Xbox: PC and console
+
+The Build window has two more targets:
+
+- **Xbox PC / Microsoft Store**, for the Xbox app and PC Game Pass. It makes a self-contained Windows build laid out for the Microsoft GDK, with `MicrosoftGame.config`, all the logo sizes made from one image, and scripts that package it as `.msixvc` and install it for testing. It works from any OS; the final packaging step runs on Windows with the GDK.
+- **Xbox console** (Series X|S, Xbox One). The same layout around a console build of the player, which only approved Xbox console developers can make, plus dev kit and packaging scripts.
+
+See [docs/publishing/xbox.md](docs/publishing/xbox.md) for the full steps and what still needs testing on Windows.
+
+### Other systems
+
+A build for **This computer** targets the system the editor runs on. To build for other systems, or to bundle the .NET runtime, publish the player yourself and copy a build's `game` folder next to it:
 
 ```bash
 dotnet publish src/DoopGames.Player -c Release -r win-x64 --self-contained -o build/MyGame

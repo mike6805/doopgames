@@ -21,14 +21,48 @@ public static class GameBuilder
     public static string DefaultOutputDirectory(DoopProject project) =>
         Path.Combine(project.Directory, "Builds", SafeFileName(project.Name));
 
-    /// <summary>Builds the game into <paramref name="outputDirectory"/>, replacing what's there.</summary>
-    public static BuildResult Build(DoopProject project, string outputDirectory, string? playerDirectory = null)
+    public static string DefaultOutputDirectory(DoopProject project, BuildTarget target) => target switch
     {
-        playerDirectory ??= BundledPlayerDirectory;
+        BuildTarget.XboxPC => DefaultOutputDirectory(project) + " (Xbox PC)",
+        BuildTarget.XboxConsole => DefaultOutputDirectory(project) + $" ({project.Xbox.Console})",
+        _ => DefaultOutputDirectory(project),
+    };
+
+    /// <summary>
+    /// Builds the game into <paramref name="outputDirectory"/>, replacing what's there.
+    /// For Xbox targets the game goes in a "Layout" subfolder with MicrosoftGame.config and artwork, next to packaging scripts.
+    /// <paramref name="playerDirectory"/> overrides where the player comes from (for Xbox PC it's prepared automatically;
+    /// for consoles it must be a licensed console build of the player).
+    /// </summary>
+    public static BuildResult Build(DoopProject project, string outputDirectory, string? playerDirectory = null,
+                                    BuildTarget target = BuildTarget.ThisComputer, Action<string>? progress = null)
+    {
         outputDirectory = Path.GetFullPath(outputDirectory);
+        if (target != BuildTarget.ThisComputer)
+        {
+            var errors = XboxPackage.Validate(project, target).Where(i => i.IsError).ToList();
+            if (errors.Count > 0) return Fail(outputDirectory, string.Join(" ", errors.Select(e => e.Message)));
+        }
+        if (playerDirectory == null)
+        {
+            switch (target)
+            {
+                case BuildTarget.ThisComputer:
+                    playerDirectory = BundledPlayerDirectory;
+                    break;
+                case BuildTarget.XboxPC:
+                    var player = PlayerProvider.GetPlayer("win-x64", progress);
+                    if (player.Directory == null) return Fail(outputDirectory, player.Message);
+                    playerDirectory = player.Directory;
+                    break;
+                default:
+                    return Fail(outputDirectory, "Console builds need a console build of the player, made with MonoGame's Xbox platform, " +
+                                                 "which needs approved Xbox console developer access. Set its folder in the Build window. See docs/publishing/xbox.md.");
+            }
+        }
         var playerDll = Path.Combine(playerDirectory, "DoopPlayer.dll");
-        if (!File.Exists(playerDll))
-            return Fail(outputDirectory, $"The player isn't next to the editor ({playerDirectory}). Rebuild the editor to bundle it.");
+        if (!File.Exists(playerDll) && !File.Exists(Path.Combine(playerDirectory, "DoopPlayer.exe")))
+            return Fail(outputDirectory, $"No player in {playerDirectory}. Rebuild the editor to bundle it.");
         if (IsInside(project.Directory, outputDirectory) && !IsInside(Path.Combine(project.Directory, "Builds"), outputDirectory))
             return Fail(outputDirectory, "Pick a folder outside the project (or inside its Builds folder).");
         if (IsInside(outputDirectory, project.Directory))
@@ -47,26 +81,30 @@ public static class GameBuilder
             // 2. A clean output folder holding the player.
             if (Directory.Exists(outputDirectory))
             {
-                if (Directory.EnumerateFileSystemEntries(outputDirectory).Any() && !File.Exists(Path.Combine(outputDirectory, "DoopPlayer.dll")))
+                bool earlierBuild = File.Exists(Path.Combine(outputDirectory, "DoopPlayer.dll")) || File.Exists(Path.Combine(outputDirectory, "package.cmd"));
+                if (Directory.EnumerateFileSystemEntries(outputDirectory).Any() && !earlierBuild)
                     return Fail(outputDirectory, "That folder isn't empty and doesn't hold an earlier build, so it won't be overwritten.");
                 Directory.Delete(outputDirectory, recursive: true);
             }
-            CopyDirectory(playerDirectory, outputDirectory, _ => true);
+            progress?.Invoke("Copying the game...");
+            var layoutDir = target == BuildTarget.ThisComputer ? outputDirectory : Path.Combine(outputDirectory, "Layout");
+            CopyDirectory(playerDirectory, layoutDir, _ => true);
 
-            // 3. Name the executable after the game.
+            // 3. Name the executable after the game (Xbox wants a plain file name with no spaces).
             string? exe = null;
+            var exeBase = target == BuildTarget.ThisComputer ? SafeFileName(project.Name) : XboxExeName(project);
             foreach (var name in new[] { "DoopPlayer.exe", "DoopPlayer" })
             {
-                var src = Path.Combine(outputDirectory, name);
+                var src = Path.Combine(layoutDir, name);
                 if (!File.Exists(src)) continue;
-                exe = Path.Combine(outputDirectory, SafeFileName(project.Name) + Path.GetExtension(name));
+                exe = Path.Combine(layoutDir, exeBase + Path.GetExtension(name));
                 if (!string.Equals(src, exe, StringComparison.Ordinal)) File.Move(src, exe, overwrite: true);
                 if (!OperatingSystem.IsWindows())
                     File.SetUnixFileMode(exe, File.GetUnixFileMode(exe) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
             }
 
             // 4. The project's files go in "game" beside the executable, which is where the player looks.
-            var gameDir = Path.Combine(outputDirectory, "game");
+            var gameDir = Path.Combine(layoutDir, "game");
             CopyDirectory(project.Directory, gameDir, rel =>
             {
                 var top = rel.Split('/', '\\')[0];
@@ -82,14 +120,35 @@ public static class GameBuilder
                 File.WriteAllBytes(Path.Combine(lib, DoopProject.ScriptsAssemblyName + ".dll"), scripts.Assembly);
             }
 
+            if (target != BuildTarget.ThisComputer)
+            {
+                progress?.Invoke("Making the Xbox config and artwork...");
+                var exeName = Path.GetFileName(exe ?? "DoopPlayer.exe");
+                XboxPackage.WriteLayoutFiles(project, layoutDir, exeName, target);
+                XboxPackage.WriteScripts(outputDirectory, "Layout", exeName, target, project.Name);
+            }
+
             var size = new DirectoryInfo(outputDirectory).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
-            return new BuildResult(true, outputDirectory, exe,
-                $"Built '{project.Name}' to {outputDirectory} ({size / (1024.0 * 1024.0):0.#} MB). Run {Path.GetFileName(exe ?? "DoopPlayer.dll")} to play.");
+            var next = target switch
+            {
+                BuildTarget.XboxPC => "Next: on Windows with the Microsoft GDK, run package.cmd, then install-for-testing.cmd. README.txt has the steps.",
+                BuildTarget.XboxConsole => "Next: run package.cmd with the GDK's Xbox extensions, or deploy-to-devkit.cmd to try it on a dev kit.",
+                _ => $"Run {Path.GetFileName(exe ?? "DoopPlayer.dll")} to play.",
+            };
+            return new BuildResult(true, outputDirectory, target == BuildTarget.ThisComputer ? exe : null,
+                $"Built '{project.Name}' to {outputDirectory} ({size / (1024.0 * 1024.0):0.#} MB). {next}");
         }
         catch (Exception ex)
         {
             return Fail(outputDirectory, ex.Message);
         }
+    }
+
+    /// <summary>"My Game: Part 2" becomes "MyGamePart2" (letters, digits, - and _ only).</summary>
+    public static string XboxExeName(DoopProject project)
+    {
+        var clean = new string(project.Name.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_').ToArray());
+        return clean.Length > 0 ? clean : "Game";
     }
 
     /// <summary>"My Game: Part 2" becomes "My Game Part 2".</summary>

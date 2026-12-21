@@ -7,5 +7,21 @@
   "allowResize": true,
   "vSync": true,
   "pixelArt": true,
-  "showGizmosInGame": false
+  "showGizmosInGame": false,
+  "xbox": {
+    "identityName": "",
+    "publisher": "CN=DoopGamesTest",
+    "version": "1.0.0.0",
+    "displayName": "",
+    "publisherDisplayName": "",
+    "description": "",
+    "backgroundColor": "#1E1E2E",
+    "foregroundText": "light",
+    "logo": "",
+    "splashScreen": "",
+    "titleId": "",
+    "storeId": "",
+    "msaAppId": "",
+    "console": "Scarlett"
+  }
 }

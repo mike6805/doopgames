@@ -14,6 +14,8 @@
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
     <!-- Roslyn: compiles the project's C# scripts so they hot-reload in the editor -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />
   </ItemGroup>
 
   <!--
@@ -35,7 +37,6 @@
   </Target>
 
   <Target Name="PublishPlayer" AfterTargets="Publish">
-    <MSBuild Projects="$(PlayerProject)" Targets="Publish"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))Player/" />
+    <MSBuild Projects="$(PlayerProject)" Targets="Publish" Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))Player/" />
   </Target>
 </Project>

@@ -11,7 +11,7 @@ public sealed class DoopProject
     public const string FileName = "project.doop";
     public const string ScriptsAssemblyName = "DoopScripts";
 
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Converters = { new JsonStringEnumConverter() } };
 
     public string Name { get; set; } = "My Game";
     /// <summary>The scene the game opens with, relative to the project folder.</summary>
@@ -25,6 +25,8 @@ public sealed class DoopProject
     public bool PixelArt { get; set; }
     /// <summary>Show collider outlines and other gizmos in the running game (for debugging).</summary>
     public bool ShowGizmosInGame { get; set; }
+    /// <summary>Store identity and artwork for Xbox (PC and console) builds.</summary>
+    public XboxSettings Xbox { get; set; } = new();
 
     [JsonIgnore] public string Directory { get; private set; } = "";
     [JsonIgnore] public string FilePath => Path.Combine(Directory, FileName);
