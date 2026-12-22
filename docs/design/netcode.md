@@ -75,7 +75,7 @@ Ready-made pieces: `Team`, `Health` (with `[ServerRpc]`-safe damage), `SpawnPoin
 
 1. **Per-player input:** `PlayerInput` and owner-aware `Input`. Local multiplayer comes out of this.
 2. **Per-scene `Time` and `Input`:** they're global (`static`) today. Several scenes in one process (server plus clients in the editor) each need their own clock and input. Keep the static API, but back it with "the scene being updated".
-3. **Fixed tick for networked games:** simulate in fixed steps only, so the server and clients agree on tick numbers.
+3. **Fixed tick for networked games** (done): simulate in fixed steps only, so the server and clients agree on tick numbers. Now built: `Scene.FixedTimestep`, Project Settings > Fixed timestep.
 4. **Stable network IDs:** objects already have GUIDs. Add compact per-session numbers for bandwidth.
 5. **Field change detection:** the serializer already knows each saved field. Add cheap "changed since last tick" tracking.
 

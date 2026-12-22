@@ -7,6 +7,8 @@
   "allowResize": true,
   "vSync": true,
   "pixelArt": true,
+  "fixedTimestep": true,
+  "stepsPerSecond": 60,
   "showGizmosInGame": false,
   "xbox": {
     "identityName": "",

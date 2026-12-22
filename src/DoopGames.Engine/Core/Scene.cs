@@ -30,7 +30,7 @@ public sealed class Scene
     private readonly HashSet<GameObject> _destroyQueueSet = new();
     private readonly List<object> _destroyQueue = new();
     private readonly List<Component> _scratch = new();
-    private float _fixedAccumulator;
+    private double _fixedAccumulator; // double: frame times add up without drifting
 
     public Scene(string name = "Untitled") => Name = name;
 
@@ -283,6 +283,70 @@ public sealed class Scene
         }
     }
 
+    private void UpdateFixed(float realSeconds)
+    {
+        Time.UnscaledDeltaTime = realSeconds;
+        float step = Time.FixedDeltaTime;
+        int steps;
+        // A frame that took about one step runs exactly one step. Timer noise on a 60 Hz display then never causes a
+        // skipped or doubled step (the stutter a plain accumulator shows).
+        if (Time.TimeScale == 1f && MathF.Abs(realSeconds - step) < step * 0.1f && _fixedAccumulator < step * 0.5f)
+        {
+            steps = 1;
+            _fixedAccumulator = 0;
+        }
+        else
+        {
+            _fixedAccumulator += realSeconds * (double)Math.Max(0, Time.TimeScale);
+            // A hair of tolerance: 144 frames of 1/144 s add up to a whisker under one second in floating point,
+            // and should still be 60 steps.
+            steps = (int)((_fixedAccumulator + step * 1e-4) / step);
+            if (steps > MaxStepsPerFrame)
+            {
+                steps = MaxStepsPerFrame;
+                _fixedAccumulator = step * MaxStepsPerFrame; // drop the backlog instead of running ever further behind
+            }
+            _fixedAccumulator = Math.Max(0, _fixedAccumulator - steps * (double)step);
+        }
+        for (int i = 0; i < steps; i++) Step(step);
+        Time.InterpolationAlpha = (float)Math.Clamp(_fixedAccumulator / step, 0, 1);
+    }
+
+    /// <summary>One fixed step of all game logic.</summary>
+    private void Step(float step)
+    {
+        foreach (var go in _objects) go.Transform.SavePreviousPose();
+        Time.DeltaTime = step;
+        Time.TotalTime += step;
+        Time.FrameCount++;
+        CallStart();
+        ForEachActive(static c => c.FixedUpdate(), "FixedUpdate");
+        Physics!.Step(step);
+        ForEachActive(static c => c.Update(), "Update");
+        ForEachActive(static c => c.LateUpdate(), "LateUpdate");
+        ProcessDestroyQueue();
+        Input.EndStep();
+    }
+
+    /// <summary>
+    /// With a fixed timestep: shows the scene between its last two steps for drawing. Call <see cref="EndBlendedDraw"/>
+    /// right after drawing to put the exact state back (the runtime does both).
+    /// </summary>
+    public void BeginBlendedDraw()
+    {
+        if (!FixedTimestep || !IsPlaying) return;
+        float alpha = Time.InterpolationAlpha;
+        if (alpha >= 1f) return;
+        // Parents first, so children blend on top of their parent's blended pose.
+        foreach (var go in HierarchyOrder()) go.Transform.BeginBlend(alpha);
+    }
+
+    public void EndBlendedDraw()
+    {
+        if (!FixedTimestep || !IsPlaying) return;
+        foreach (var go in _objects) go.Transform.EndBlend();
+    }
+
     // ---- snapshots ----------------------------------------------------------------------
 
     /// <summary>Saves the complete state of the playing scene. See <see cref="SceneSnapshot"/>.</summary>
@@ -362,10 +426,27 @@ public sealed class Scene
         IsPlaying = false;
     }
 
+    /// <summary>
+    /// Run all game logic in fixed steps of <see cref="Time.FixedDeltaTime"/> (default 1/60 s): Update and LateUpdate
+    /// too, not just FixedUpdate and physics. The game then behaves exactly the same at any frame rate (fighting games,
+    /// platformers, replays), Time.DeltaTime is always the step, and drawing blends between the last two steps so motion
+    /// stays smooth on 120/144 Hz screens. Time.TimeScale still gives slow motion. Off: one Update per frame with the
+    /// frame's real time.
+    /// </summary>
+    public bool FixedTimestep { get; set; }
+
+    /// <summary>The most steps one frame may run, so a long stall can't snowball.</summary>
+    public const int MaxStepsPerFrame = 5;
+
     /// <summary>Advances the game by <paramref name="deltaSeconds"/> (unscaled, real time).</summary>
     public void Update(float deltaSeconds)
     {
         if (!IsPlaying) return;
+        if (FixedTimestep)
+        {
+            UpdateFixed(deltaSeconds);
+            return;
+        }
         Time.UnscaledDeltaTime = deltaSeconds;
         Time.DeltaTime = deltaSeconds * Time.TimeScale;
         Time.TotalTime += Time.DeltaTime;

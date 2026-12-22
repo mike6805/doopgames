@@ -189,6 +189,17 @@ dotnet publish src/DoopGames.Player -c Release -r win-x64 --self-contained -o bu
 
 Use `linux-x64`, `osx-arm64`, and so on for other systems. The player reads the window size, start scene and pixel-art setting from `project.doop`.
 
+### Fixed timestep
+
+Turn on **Fixed timestep** in Project Settings (it's on for new projects) to run all game logic, `Update` included, in exact steps: 60 a second by default.
+
+- **Same result at any frame rate:** the game behaves identically at 30, 60 or 144 fps, which fighting games, precise platformers and replays need.
+- **Smooth drawing:** drawing blends between the last two steps, so motion stays smooth on 120/144 Hz screens.
+- **Frame timing:** a frame that took about one step runs exactly one, so 60 Hz screens never stutter.
+- **Input:** each button press is seen by exactly one step, never missed or doubled.
+- **Slow motion:** `Time.TimeScale` slows the steps down.
+- **Teleporting:** call `Transform.SkipBlending()` after a teleport so the object doesn't visibly slide to its new place.
+
 ### Fullscreen and screen sizes
 
 - **Fullscreen** is borderless, at the display's own resolution. It never switches the monitor's mode, so it suits handhelds (Steam Deck, ROG Ally) and high-resolution laptops.

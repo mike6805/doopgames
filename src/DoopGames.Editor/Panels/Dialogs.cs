@@ -227,6 +227,13 @@ public sealed class ProjectSettingsWindow(EditorContext ctx)
             bool b;
             b = p.Fullscreen; Gui.Label("Start fullscreen", "Borderless, at the screen's own resolution. Players can switch with F11 or Alt+Enter, and their choice is remembered.");
             if (ImGui.Checkbox("##fs", ref b)) p.Fullscreen = b;
+            b = p.FixedTimestep; Gui.Label("Fixed timestep", "Run all game logic in fixed steps: the same result at any frame rate (fighting games, platformers, replays), with smooth drawing in between.");
+            if (ImGui.Checkbox("##fx", ref b)) p.FixedTimestep = b;
+            if (p.FixedTimestep)
+            {
+                int sps = p.StepsPerSecond; Gui.Label("Steps per second");
+                if (ImGui.InputInt("##sps", ref sps, 10)) p.StepsPerSecond = Math.Clamp(sps, 10, 1000);
+            }
             b = p.KeepAspectRatio; Gui.Label("Keep shape", "Keep the window width:height shape on any screen, with black bars (what the Game view shows). Off: wider screens show more of the world.");
             if (ImGui.Checkbox("##ka", ref b)) p.KeepAspectRatio = b;
             b = p.AllowFullscreenToggle; Gui.Label("F11 / Alt+Enter", "Let players switch fullscreen on and off.");

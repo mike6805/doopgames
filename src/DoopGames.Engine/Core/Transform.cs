@@ -180,4 +180,59 @@ public sealed class Transform : Component
         Version++;
         foreach (var c in _children) c.MarkDirty();
     }
+
+    // ---- smooth drawing between fixed steps ------------------------------------------------
+
+    private Vector2 _prevPosition, _prevScale, _heldPosition, _heldScale;
+    private float _prevRotation, _heldRotation;
+    private bool _hasPrevious, _blended;
+
+    /// <summary>Remembers the pose at the start of a fixed step, to blend from when drawing.</summary>
+    internal void SavePreviousPose()
+    {
+        _prevPosition = _localPosition;
+        _prevRotation = _localRotation;
+        _prevScale = _localScale;
+        _hasPrevious = true;
+    }
+
+    /// <summary>
+    /// For drawing only: moves to <paramref name="alpha"/> of the way from the previous step's pose to the current one,
+    /// without telling physics. <see cref="EndBlend"/> puts the exact pose back.
+    /// </summary>
+    internal void BeginBlend(float alpha)
+    {
+        if (!_hasPrevious || _blended) return;
+        if (_prevPosition == _localPosition && _prevRotation == _localRotation && _prevScale == _localScale) return;
+        _heldPosition = _localPosition;
+        _heldRotation = _localRotation;
+        _heldScale = _localScale;
+        _localPosition = Vector2.Lerp(_prevPosition, _localPosition, alpha);
+        _localRotation = _prevRotation + MathHelper.WrapAngle(_localRotation - _prevRotation) * alpha;
+        _localScale = Vector2.Lerp(_prevScale, _localScale, alpha);
+        _blended = true;
+        MarkDirtyQuietly();
+    }
+
+    internal void EndBlend()
+    {
+        if (!_blended) return;
+        _localPosition = _heldPosition;
+        _localRotation = _heldRotation;
+        _localScale = _heldScale;
+        _blended = false;
+        MarkDirtyQuietly();
+    }
+
+    /// <summary>
+    /// Snaps the drawn position straight to the current one for this step, for teleports
+    /// (otherwise the next frame or two would draw the object sliding there).
+    /// </summary>
+    public void SkipBlending() => SavePreviousPose();
+
+    private void MarkDirtyQuietly()
+    {
+        _dirty = true;
+        foreach (var c in _children) c.MarkDirtyQuietly();
+    }
 }

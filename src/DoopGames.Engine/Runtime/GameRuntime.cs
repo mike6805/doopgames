@@ -47,6 +47,9 @@ public sealed class GameRuntime : ISceneHost, IDisposable
         ScenePath = path;
         scene.Assets = Assets;
         scene.Host = this;
+        scene.FixedTimestep = Project?.FixedTimestep ?? false;
+        Time.FixedDeltaTime = 1f / Math.Clamp(Project?.StepsPerSecond ?? 60, 10, 1000);
+        Input.StepMode = scene.FixedTimestep;
         scene.Play();
         Recorder?.Clear(); // snapshots belong to the old scene
         SceneStarted?.Invoke(scene);
@@ -100,14 +103,21 @@ public sealed class GameRuntime : ISceneHost, IDisposable
     public void Draw(Vector2 viewportSize)
     {
         if (Scene == null) { GraphicsDevice.Clear(Color.Black); return; }
-        SceneRenderer.DrawGame(Scene, GraphicsDevice, SpriteBatch, viewportSize, Project?.PixelArt ?? false,
-            ShowGizmos || (Project?.ShowGizmosInGame ?? false));
+        Scene.BeginBlendedDraw();
+        try
+        {
+            SceneRenderer.DrawGame(Scene, GraphicsDevice, SpriteBatch, viewportSize, Project?.PixelArt ?? false,
+                ShowGizmos || (Project?.ShowGizmosInGame ?? false));
+        }
+        finally { Scene.EndBlendedDraw(); }
     }
 
     public void Stop()
     {
         Scene?.Stop();
         Scene = null;
+        Input.StepMode = false;
+        Time.FixedDeltaTime = 1f / 60f;
         Audio.Music.StopAll();
     }
 

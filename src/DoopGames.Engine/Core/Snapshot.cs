@@ -25,7 +25,7 @@ public sealed class SceneSnapshot
     internal readonly List<GameObject> Objects = new();
     internal readonly List<GameObject> Roots = new();
     internal readonly List<PhysicsWorld.BodyState> Bodies = new();
-    internal float FixedAccumulator;
+    internal double FixedAccumulator;
     internal float TimeScale;
 
     /// <summary>Time.FrameCount when the snapshot was taken.</summary>

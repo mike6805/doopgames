@@ -26,6 +26,13 @@ public sealed class DoopProject
     /// (what the editor's Game view shows). Off: wider or taller screens show more of the world.
     /// </summary>
     public bool KeepAspectRatio { get; set; } = true;
+    /// <summary>
+    /// Run all game logic in fixed steps (see <see cref="Scene.FixedTimestep"/>): the same result at any frame rate,
+    /// with smooth drawing in between. On for new projects.
+    /// </summary>
+    public bool FixedTimestep { get; set; }
+    /// <summary>Steps per second with a fixed timestep (60 is usual; fighting games often use exactly 60).</summary>
+    public int StepsPerSecond { get; set; } = 60;
     /// <summary>Let players switch fullscreen on and off with F11 or Alt+Enter.</summary>
     public bool AllowFullscreenToggle { get; set; } = true;
     /// <summary>Hide the mouse pointer in fullscreen (turn off for games played with the mouse).</summary>
@@ -79,7 +86,7 @@ public sealed class DoopProject
     {
         directory = Path.GetFullPath(directory);
         if (IsProjectDirectory(directory)) throw new InvalidOperationException("There is already a project in that folder.");
-        var project = new DoopProject { Name = name, Directory = directory };
+        var project = new DoopProject { Name = name, Directory = directory, FixedTimestep = true };
         System.IO.Directory.CreateDirectory(project.AssetsDirectory);
         System.IO.Directory.CreateDirectory(project.ScenesDirectory);
         System.IO.Directory.CreateDirectory(project.ScriptsDirectory);

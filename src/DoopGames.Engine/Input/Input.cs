@@ -27,7 +27,9 @@ public static class Input
     /// <summary>Reads the devices. Called once per frame by the host before the scene updates.</summary>
     public static void Update()
     {
-        _prevKb = _kb; _prevMouse = _mouse; _prevPad = _pad;
+        // With fixed steps, "previous" moves on at the end of each step instead (EndStep), so a press is seen by
+        // exactly one step: not lost when a frame runs no step, not repeated when it runs two.
+        if (!StepMode) { _prevKb = _kb; _prevMouse = _mouse; _prevPad = _pad; }
         if (!Enabled)
         {
             _kb = default; _mouse = default; _pad = default;
@@ -43,13 +45,23 @@ public static class Input
         UpdateActiveDevice();
     }
 
+    /// <summary>Set by a scene playing with a fixed timestep (see <see cref="Scene.FixedTimestep"/>).</summary>
+    public static bool StepMode { get; set; }
+
+    /// <summary>Called after each fixed step: what was pressed has now been seen.</summary>
+    internal static void EndStep()
+    {
+        if (!StepMode) return;
+        _prevKb = _kb; _prevMouse = _mouse; _prevPad = _pad;
+    }
+
     /// <summary>
     /// Feeds input in directly instead of reading the devices: for tests, replays and (later) network play.
     /// The previous frame's state becomes the "before" for WasPressed.
     /// </summary>
     public static void SetState(KeyboardState keyboard, MouseState mouse, GamePadState pad)
     {
-        _prevKb = _kb; _prevMouse = _mouse; _prevPad = _pad;
+        if (!StepMode) { _prevKb = _kb; _prevMouse = _mouse; _prevPad = _pad; }
         _kb = keyboard; _mouse = mouse; _pad = pad;
         UpdateActiveDevice();
     }
