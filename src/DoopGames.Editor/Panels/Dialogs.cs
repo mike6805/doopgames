@@ -234,6 +234,8 @@ public sealed class ProjectSettingsWindow(EditorContext ctx)
                 int sps = p.StepsPerSecond; Gui.Label("Steps per second");
                 if (ImGui.InputInt("##sps", ref sps, 10)) p.StepsPerSecond = Math.Clamp(sps, 10, 1000);
             }
+            b = p.Antialiasing; Gui.Label("Antialiasing", "Smooth edges on shapes, canvas drawing and rotated sprites (4x multisampling). Turn off for strictly crisp pixel art.");
+            if (ImGui.Checkbox("##aa", ref b)) p.Antialiasing = b;
             b = p.KeepAspectRatio; Gui.Label("Keep shape", "Keep the window width:height shape on any screen, with black bars (what the Game view shows). Off: wider screens show more of the world.");
             if (ImGui.Checkbox("##ka", ref b)) p.KeepAspectRatio = b;
             b = p.AllowFullscreenToggle; Gui.Label("F11 / Alt+Enter", "Let players switch fullscreen on and off.");

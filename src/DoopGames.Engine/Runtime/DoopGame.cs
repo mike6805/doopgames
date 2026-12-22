@@ -177,8 +177,23 @@ public class DoopGame : Game, IScreenHost
         var area = GameArea;
         GraphicsDevice.Viewport = new Viewport(full);
         GraphicsDevice.Clear(Color.Black);
-        GraphicsDevice.Viewport = new Viewport(area);
-        Runtime.Draw(new Vector2(area.Width, area.Height));
+        if (GameTarget(area.Size) is { } target)
+        {
+            // Antialiasing: draw the game into a multisampled image, then copy it into the window. (Asking the window
+            // itself for multisampling makes the game fail to start on drivers that can't provide it.)
+            GraphicsDevice.SetRenderTarget(target);
+            Runtime.Draw(new Vector2(area.Width, area.Height));
+            GraphicsDevice.SetRenderTarget(null);
+            GraphicsDevice.Viewport = new Viewport(full);
+            _barsBatch!.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
+            _barsBatch.Draw(target, area, Color.White);
+            _barsBatch.End();
+        }
+        else
+        {
+            GraphicsDevice.Viewport = new Viewport(area);
+            Runtime.Draw(new Vector2(area.Width, area.Height));
+        }
         GraphicsDevice.Viewport = new Viewport(full);
         if (area != full && _barsBatch != null)
         {
@@ -194,6 +209,28 @@ public class DoopGame : Game, IScreenHost
         base.Draw(gameTime);
     }
 
+    private RenderTarget2D? _gameTarget;
+    private bool _multisampleFailed;
+
+    /// <summary>The multisampled image the game is drawn into when antialiasing is on (null = draw straight to the window).</summary>
+    private RenderTarget2D? GameTarget(Point size)
+    {
+        if (!(Project?.Antialiasing ?? true) || _multisampleFailed || size.X <= 0 || size.Y <= 0) return null;
+        if (_gameTarget != null && _gameTarget.Width == size.X && _gameTarget.Height == size.Y) return _gameTarget;
+        _gameTarget?.Dispose();
+        try
+        {
+            _gameTarget = new RenderTarget2D(GraphicsDevice, size.X, size.Y, false, SurfaceFormat.Color, DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Antialiasing isn't available on this graphics driver ({ex.Message}); drawing without it.");
+            _multisampleFailed = true;
+            _gameTarget = null;
+        }
+        return _gameTarget;
+    }
+
     protected override void OnExiting(object sender, ExitingEventArgs args)
     {
         SavePreferences();
@@ -204,6 +241,7 @@ public class DoopGame : Game, IScreenHost
     {
         Screen.SetHost(null);
         _barsBatch?.Dispose();
+        _gameTarget?.Dispose();
         Runtime.Dispose();
         Assets.Dispose();
     }

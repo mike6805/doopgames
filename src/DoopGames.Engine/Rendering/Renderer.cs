@@ -12,6 +12,8 @@ public sealed class RenderContext
     public required SpriteBatch SpriteBatch { get; init; }
     public AssetManager? Assets { get; init; }
     public Primitives Primitives => Primitives.For(GraphicsDevice);
+    /// <summary>The shared vector canvas (see <see cref="CanvasRenderer"/>).</summary>
+    public Canvas Canvas => Canvas.For(GraphicsDevice);
     /// <summary>World-to-screen transform for this pass.</summary>
     public Matrix View { get; init; } = Matrix.Identity;
     /// <summary>How big one screen pixel is in world units (for constant-width lines).</summary>
@@ -40,6 +42,9 @@ public abstract class Renderer : Component
     /// (nearest-neighbour) sampling for sprites.
     /// </summary>
     public virtual bool AlwaysSmooth => false;
+
+    /// <summary>False for renderers that draw straight to the GPU (like <see cref="CanvasRenderer"/>): the SpriteBatch is ended around them so draw order is kept.</summary>
+    public virtual bool UsesSpriteBatch => true;
 
     /// <summary>World-space bounds, used for clicking objects in the Scene view.</summary>
     public abstract Bounds? GetBounds();

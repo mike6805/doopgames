@@ -62,7 +62,7 @@ public sealed class SceneViewPanel : Panel, IDisposable
 
         var avail = ImGui.GetContentRegionAvail();
         _size = new Vector2(Math.Max(1, (int)avail.X), Math.Max(1, (int)avail.Y));
-        _target.Ensure((int)_size.X, (int)_size.Y);
+        _target.Ensure((int)_size.X, (int)_size.Y, Ctx.Project?.Antialiasing ?? true);
         // Wait a few frames so the docking layout has settled before framing.
         if (_frameCountdown > 0 && _size.X > 32 && _size.Y > 32 && Ctx.ActiveScene != null && --_frameCountdown == 0)
             FrameSelected();

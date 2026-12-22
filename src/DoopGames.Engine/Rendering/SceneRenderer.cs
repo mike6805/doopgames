@@ -43,6 +43,14 @@ public static class SceneRenderer
         SamplerState? current = null;
         foreach (var r in CollectRenderers(scene))
         {
+            if (!r.UsesSpriteBatch)
+            {
+                // Draws on its own (e.g. a canvas): finish the sprites queued so far first, to keep the order.
+                if (current != null) { batch.End(); current = null; }
+                try { r.Draw(ctx); }
+                catch (Exception ex) { Log.Exception(ex, $"{r.GetType().Name}.Draw on '{r.GameObject.Name}'"); }
+                continue;
+            }
             // Restart the batch only when the sampling mode changes, so draw order is kept.
             var sampler = pixelArt && !r.AlwaysSmooth ? SamplerState.PointClamp : SamplerState.LinearClamp;
             if (sampler != current)

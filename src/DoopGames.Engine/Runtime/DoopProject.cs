@@ -26,6 +26,8 @@ public sealed class DoopProject
     /// (what the editor's Game view shows). Off: wider or taller screens show more of the world.
     /// </summary>
     public bool KeepAspectRatio { get; set; } = true;
+    /// <summary>Smooth the edges of shapes and rotated sprites (4x multisampling). Turn off for strictly crisp pixel art.</summary>
+    public bool Antialiasing { get; set; } = true;
     /// <summary>
     /// Run all game logic in fixed steps (see <see cref="Scene.FixedTimestep"/>): the same result at any frame rate,
     /// with smooth drawing in between. On for new projects.

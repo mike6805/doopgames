@@ -36,7 +36,7 @@ public sealed class GameViewPanel : Panel, IDisposable
         if (Ctx.Project is { KeepAspectRatio: false }) size = avail;
         size = new Num.Vector2(MathF.Max(1, MathF.Floor(size.X)), MathF.Max(1, MathF.Floor(size.Y)));
         _size = size.ToXna();
-        _target.Ensure((int)size.X, (int)size.Y);
+        _target.Ensure((int)size.X, (int)size.Y, Ctx.Project?.Antialiasing ?? true);
 
         var offset = (avail - size) / 2;
         var start = ImGui.GetCursorScreenPos();

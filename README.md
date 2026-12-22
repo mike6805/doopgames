@@ -133,6 +133,34 @@ public class Coin : Component
 
 If you delete or break a script, objects keep its saved values. Fix the script and they come back.
 
+**Drawing in code.** Subclass `CanvasRenderer` and draw with a vector canvas: no image files needed. It suits procedural art, effects, UI and debug drawing.
+
+```csharp
+public class Sun : CanvasRenderer
+{
+    public float Radius = 40;
+    public override void DrawShapes(Canvas c)
+    {
+        c.Blend = CanvasBlend.Additive;
+        c.Glow(0, 0, Radius * 2.5f, new Color(255, 180, 60, 140));
+        c.Blend = CanvasBlend.Normal;
+        c.FillCircle(0, 0, Radius, Color.Gold);
+        c.Text("Hot!", 0, Radius + 8, 20, Color.White, CanvasAlign.Center);
+    }
+}
+```
+
+- **Fills:** rectangles, rounded rectangles, circles, ellipses, pies, convex shapes with a colour per corner, and any polygon, concave too.
+- **Paths:** `CanvasPath` builds outlines from lines, quadratic and cubic curves, and arcs.
+- **Lines:** thick lines and polylines with mitred corners, tapered strokes, and outlines of every shape.
+- **Light and colour:** gradients, soft glows, rings and halos.
+- **Transforms:** `Save`/`Restore`, `Translate`, `Rotate`, `Scale` and `Skew`.
+- **Clipping:** clip to any convex shape, even rotated.
+- **Blending:** normal, additive and multiply, plus `Alpha` and `Tint`.
+- **Text and textures:** text, and textures drawn onto any four corners.
+
+Drawing happens in the object's own coordinates, sorts by layer with sprites, shows live in the Scene view, and is selected by clicking what it drew. The **Antialiasing** project setting (on by default) smooths the edges. The Platformer sample's goal glow is a short example.
+
 ### 3. Expert
 
 - A `<Project>.Scripts.csproj` is generated in each project so VS Code, Rider and Visual Studio give full IntelliSense.

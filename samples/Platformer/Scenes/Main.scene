@@ -1770,6 +1770,33 @@
       ]
     },
     {
+      "id": "8129169b-5471-50e8-afe8-b55a68fcc14f",
+      "name": "Goal Glow",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              1220,
+              240
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "GoalGlow",
+          "data": {
+            "Radius": 70,
+            "SortingLayer": 3
+          }
+        }
+      ]
+    },
+    {
       "id": "886ed5ac-5f1d-5913-9e17-93a9b280373c",
       "name": "Goal",
       "components": [
