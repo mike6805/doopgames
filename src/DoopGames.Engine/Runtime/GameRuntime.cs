@@ -20,6 +20,7 @@ public sealed class GameRuntime : ISceneHost, IDisposable
         Assets = assets;
         Project = project;
         SpriteBatch = new SpriteBatch(graphicsDevice);
+        Audio.Music.Assets = assets;
     }
 
     public GraphicsDevice GraphicsDevice { get; }
@@ -69,6 +70,9 @@ public sealed class GameRuntime : ISceneHost, IDisposable
         var cam = Camera.FindMain(Scene);
         Input.ScreenToWorld = cam != null ? p => cam.ScreenToWorld(p, viewportSize) : null;
 
+        // Music runs on real time, and pauses with the game.
+        if (Paused != Audio.Music.IsPaused) { if (Paused) Audio.Music.Pause(); else Audio.Music.Resume(); }
+        Audio.Music.Update(deltaSeconds);
         if (!Paused)
         {
             Scene.Update(deltaSeconds);
@@ -104,6 +108,7 @@ public sealed class GameRuntime : ISceneHost, IDisposable
     {
         Scene?.Stop();
         Scene = null;
+        Audio.Music.StopAll();
     }
 
     public void Dispose()

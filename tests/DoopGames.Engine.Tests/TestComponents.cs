@@ -56,5 +56,18 @@ public sealed class SpawnOnStart : Component
 internal static class TestSetup
 {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Init() => DoopGames.Serialization.ComponentTypes.Register(typeof(TestSetup).Assembly);
+    internal static void Init()
+    {
+        DoopGames.Serialization.ComponentTypes.Register(typeof(TestSetup).Assembly);
+        // Give OpenAL a silent output device, so audio code really runs on machines without sound hardware (CI).
+        // OpenAL reads the native environment, which .NET's SetEnvironmentVariable doesn't change on Linux/macOS.
+        if (Environment.GetEnvironmentVariable("ALSOFT_DRIVERS") == null)
+        {
+            Environment.SetEnvironmentVariable("ALSOFT_DRIVERS", "null");
+            if (!OperatingSystem.IsWindows()) setenv("ALSOFT_DRIVERS", "null", 1);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("libc", CharSet = System.Runtime.InteropServices.CharSet.Ansi)]
+    private static extern int setenv(string name, string value, int overwrite);
 }

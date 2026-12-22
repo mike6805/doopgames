@@ -96,7 +96,8 @@ Use **GameObject** to create a *Player (platformer)*, *Physics Box*, *Wall / Pla
 | Rigidbody 2D, Box/Circle/Polygon Collider 2D | Physics: gravity, collisions, triggers |
 | Platformer Controller, Top-Down Controller | Movement with keyboard or gamepad |
 | Ping-Pong Mover, Rotator, Destroy After | Moving platforms, spinners, timed cleanup |
-| Scene Loader, Audio Source | Level switching and sound |
+| Scene Loader, Audio Source | Level switching and sound effects (.wav or .ogg) |
+| Music Player | Background music, streamed from disk so long tracks are fine. Loops without a gap and crossfades when the next scene has a different track |
 
 ### 2. Scripting
 
@@ -121,6 +122,7 @@ public class Coin : Component
 - **Lifecycle**: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`
 - **Physics**: `OnCollisionEnter/Exit(Collision)`, `OnTriggerEnter/Exit(Collider2D)`, `Physics.Raycast(...)`
 - **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`
+- **Music**: `Music.Play("Assets/Music/boss.ogg", fadeSeconds: 2)` crossfades to a track; `Music.Stop(1)`, `Music.Pause()`, `Music.Volume`, `Music.Muted`, `Music.Position`.
 - **Animation**: `animator.SetFloat("Speed", v)`, `SetBool`, `SetTrigger("Attack")`, `Play("Hurt")`, `CurrentState`, `StateChanged += (from, to) => ...`. An animation event named `DealDamage` with argument `10` calls `void DealDamage(int amount)` on any of the object's scripts. `animator.EventFired += e => ...` sees every event.
 - **Tiles and text**: `tilemap.SetTile(x, y, tile)`, `tilemap.WorldToCell(pos)`, `scoreText.Text = $"Coins: {score}"`
 - **Objects**: `GetComponent<T>()`, `AddComponent<T>()`, `Instantiate(prefabOrObject)`, `Scene.Find("Name")`, `Scene.LoadScene(path)`

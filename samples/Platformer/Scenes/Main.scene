@@ -132,6 +132,35 @@
       ]
     },
     {
+      "id": "ce6ff385-c0a5-50fe-a666-5ab6eb4df9fa",
+      "name": "Music",
+      "components": [
+        {
+          "type": "DoopGames.Transform",
+          "data": {
+            "LocalPosition": [
+              0,
+              0
+            ],
+            "LocalRotation": 0,
+            "LocalScale": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "type": "DoopGames.Audio.MusicPlayer",
+          "data": {
+            "Track": "Assets/Music/theme.ogg",
+            "Loop": true,
+            "Volume": 0.5,
+            "FadeSeconds": 1
+          }
+        }
+      ]
+    },
+    {
       "id": "2955285f-03ad-56c6-9119-0c08dcbef05f",
       "name": "Background",
       "components": [

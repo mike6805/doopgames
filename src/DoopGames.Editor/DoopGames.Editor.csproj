@@ -23,9 +23,11 @@
     These targets build the player and put it there (on build and on publish).
   -->
   <Target Name="BundlePlayer" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
-    <!-- The everyday (portable) player: ignore any runtime chosen for a publish, which PublishPlayer handles. -->
-    <MSBuild Projects="$(PlayerProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained" />
-    <MSBuild Projects="$(PlayerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained">
+    <!-- The everyday (portable) player, built into its own bin folder. It ignores any runtime chosen for a publish
+         (PublishPlayer handles that) and any output folder given to this build (dotnet build -o): otherwise the
+         player lands in the editor's folder and the copy below copies that folder into its own Player subfolder. -->
+    <MSBuild Projects="$(PlayerProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained;OutDir;OutputPath" />
+    <MSBuild Projects="$(PlayerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;SelfContained;OutDir;OutputPath">
       <Output TaskParameter="TargetOutputs" ItemName="_DoopPlayerTarget" />
     </MSBuild>
     <PropertyGroup>

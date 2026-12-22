@@ -30,7 +30,7 @@ public static class ScriptCompiler
     {
         "System", "System.Collections.Generic", "System.Linq",
         "Microsoft.Xna.Framework", "Microsoft.Xna.Framework.Input", "Microsoft.Xna.Framework.Graphics",
-        "DoopGames", "DoopGames.Behaviours",
+        "DoopGames", "DoopGames.Behaviours", "DoopGames.Audio",
     };
 
     private static IReadOnlyList<MetadataReference>? _references;
@@ -41,16 +41,31 @@ public static class ScriptCompiler
     private static IReadOnlyList<MetadataReference> BuildReferences()
     {
         var tpa = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
-        var allowed = new[] { "MonoGame.Framework", "Aether.Physics2D", typeof(Component).Assembly.GetName().Name! };
+        // What games can use: the engine and the libraries it ships with games (all present in the player too).
+        var allowed = new[]
+        {
+            "MonoGame.Framework", "Aether.Physics2D", typeof(Component).Assembly.GetName().Name!,
+            "FontStashSharp.Base", "FontStashSharp.MonoGame",
+        };
         var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         return tpa.Where(p =>
             {
                 var name = Path.GetFileNameWithoutExtension(p);
-                return Path.GetDirectoryName(p) == runtimeDir || allowed.Contains(name);
+                return allowed.Contains(name) || (Path.GetDirectoryName(p) == runtimeDir && IsFrameworkAssembly(name));
             })
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))
             .ToList();
     }
+
+    /// <summary>
+    /// True for .NET's own libraries. In a published (self-contained) editor the framework shares a folder with the
+    /// editor's libraries (ImGui, Roslyn), which games must not reference: the player doesn't ship them.
+    /// </summary>
+    private static bool IsFrameworkAssembly(string name) =>
+        name is "mscorlib" or "netstandard" or "System" or "WindowsBase" or "Microsoft.CSharp" or "Microsoft.VisualBasic"
+        || name.StartsWith("System.", StringComparison.Ordinal)
+        || name.StartsWith("Microsoft.Win32.", StringComparison.Ordinal)
+        || name.StartsWith("Microsoft.VisualBasic.", StringComparison.Ordinal);
 
     public static CompileResult Compile(string scriptsDirectory, string assemblyName = DoopProject.ScriptsAssemblyName)
     {

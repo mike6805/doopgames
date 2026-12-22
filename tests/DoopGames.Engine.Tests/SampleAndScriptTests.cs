@@ -79,6 +79,8 @@ public class SampleAndScriptTests
             // Player starts at y=200 and should come to rest on the western ground (top at y=300).
             Assert.InRange(player.Transform.Position.Y, 270, 282);
             Assert.True(player.GetComponent<Behaviours.PlatformerController>()!.IsGrounded);
+            // The Music Player started the theme.
+            Assert.Equal("Assets/Music/theme.ogg", DoopGames.Audio.Music.Current);
             // The hero's Animator loaded its controller and settled into Idle once landed.
             var heroAnim = player.GetComponent<Animator>()!;
             Assert.Equal("Idle", heroAnim.CurrentState);
@@ -126,7 +128,12 @@ public class SampleAndScriptTests
             Assert.True(perFrame < 4, $"snapshot took {perFrame} ms");
             scene.Stop();
         }
-        finally { ComponentTypes.Unregister(asm); }
+        finally
+        {
+            ComponentTypes.Unregister(asm);
+            DoopGames.Audio.Music.StopAll();
+            DoopGames.Audio.Music.Assets = null;
+        }
     }
 
     [Fact]
@@ -272,5 +279,32 @@ public class EjectTests
         Assert.True(typeof(Component).IsAssignableFrom(ejected));
         // Same saved fields, so swapping the component keeps the object's settings.
         Assert.Equal(SerializedMember.For(type).Select(m => m.Name + ":" + m.Type), SerializedMember.For(ejected).Select(m => m.Name + ":" + m.Type));
+    }
+}
+
+[Collection("Engine")]
+public class ScriptReferenceTests
+{
+    [Fact]
+    public void Scripts_can_use_the_font_library_but_not_the_editors_libraries()
+    {
+        var fonts = ScriptCompiler.Compile(new[] { ("Fonts.cs", """
+            using FontStashSharp;
+            public class BigText : Component
+            {
+                public float Size = 48;
+                public float Width(string text) =>
+                    Scene.Assets.GetFont("").GetFont(Size).MeasureString(text).X;
+            }
+            """) }, "FontScriptTest");
+        Assert.True(fonts.Success, string.Join("\n", fonts.Errors));
+
+        var editorOnly = ScriptCompiler.Compile(new[] { ("Gui.cs", """
+            public class UsesImGui : Component
+            {
+                public override void Update() => ImGuiNET.ImGui.Text("hi");
+            }
+            """) }, "ImGuiScriptTest");
+        Assert.False(editorOnly.Success); // the built game wouldn't have ImGui
     }
 }

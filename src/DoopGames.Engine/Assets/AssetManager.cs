@@ -78,12 +78,21 @@ public sealed class AssetManager : IDisposable
         {
             if (File.Exists(full))
             {
+                // MonoGame only reads WAV, so Ogg Vorbis is decoded by the engine. WAV formats MonoGame
+                // rejects (24-bit, float) are decoded by the engine too.
                 if (full.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
-                    sound = SoundEffect.FromFile(full);
+                    sound = Audio.AudioDecoder.LoadSoundEffect(full);
                 else
                 {
-                    using var stream = File.OpenRead(full);
-                    sound = SoundEffect.FromStream(stream);
+                    try
+                    {
+                        using var stream = File.OpenRead(full);
+                        sound = SoundEffect.FromStream(stream);
+                    }
+                    catch (Exception ex) when (ex is ArgumentException or NotSupportedException or InvalidDataException)
+                    {
+                        sound = Audio.AudioDecoder.LoadSoundEffect(full);
+                    }
                 }
             }
             else Log.Warn($"Sound not found: {relativePath}");
