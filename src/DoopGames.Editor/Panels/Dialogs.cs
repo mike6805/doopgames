@@ -225,7 +225,14 @@ public sealed class ProjectSettingsWindow(EditorContext ctx)
             Gui.Label("Window width"); if (ImGui.InputInt("##w", ref w, 16)) p.WindowWidth = Math.Clamp(w, 160, 7680);
             Gui.Label("Window height"); if (ImGui.InputInt("##h", ref h, 16)) p.WindowHeight = Math.Clamp(h, 120, 4320);
             bool b;
-            b = p.Fullscreen; Gui.Label("Fullscreen"); if (ImGui.Checkbox("##fs", ref b)) p.Fullscreen = b;
+            b = p.Fullscreen; Gui.Label("Start fullscreen", "Borderless, at the screen's own resolution. Players can switch with F11 or Alt+Enter, and their choice is remembered.");
+            if (ImGui.Checkbox("##fs", ref b)) p.Fullscreen = b;
+            b = p.KeepAspectRatio; Gui.Label("Keep shape", "Keep the window width:height shape on any screen, with black bars (what the Game view shows). Off: wider screens show more of the world.");
+            if (ImGui.Checkbox("##ka", ref b)) p.KeepAspectRatio = b;
+            b = p.AllowFullscreenToggle; Gui.Label("F11 / Alt+Enter", "Let players switch fullscreen on and off.");
+            if (ImGui.Checkbox("##ft", ref b)) p.AllowFullscreenToggle = b;
+            b = p.HideMouseInFullscreen; Gui.Label("Hide mouse", "Hide the mouse pointer in fullscreen. Turn off for games played with the mouse.");
+            if (ImGui.Checkbox("##hm", ref b)) p.HideMouseInFullscreen = b;
             b = p.AllowResize; Gui.Label("Resizable window"); if (ImGui.Checkbox("##rs", ref b)) p.AllowResize = b;
             b = p.VSync; Gui.Label("VSync"); if (ImGui.Checkbox("##vs", ref b)) p.VSync = b;
             b = p.PixelArt; Gui.Label("Pixel art", "Crisp nearest-neighbour scaling instead of smooth filtering."); if (ImGui.Checkbox("##pa", ref b)) p.PixelArt = b;

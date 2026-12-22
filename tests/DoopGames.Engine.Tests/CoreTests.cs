@@ -124,3 +124,38 @@ public class TextTests
         Assert.Same(assets.GetFont(""), assets.GetFont("Fonts/missing.ttf"));
     }
 }
+
+public class ScreenTests
+{
+    [Theory]
+    [InlineData(1920, 1080, 1280, 720, 0, 0, 1920, 1080)]   // same shape: fills
+    [InlineData(1280, 800, 1280, 720, 0, 40, 1280, 720)]    // 16:10 handheld: bars top and bottom
+    [InlineData(2560, 1080, 1280, 720, 320, 0, 1920, 1080)] // ultrawide: bars left and right
+    [InlineData(1000, 1000, 960, 540, 0, 219, 1000, 562)]
+    public void Letterbox_keeps_the_shape_and_centres(int w, int h, int aw, int ah, int x, int y, int rw, int rh) =>
+        Assert.Equal(new Microsoft.Xna.Framework.Rectangle(x, y, rw, rh), Screen.Letterbox(new Point(w, h), aw, ah));
+
+    [Fact]
+    public void Display_choices_are_remembered()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "doop-display-" + Guid.NewGuid().ToString("N"), "display.json");
+        try
+        {
+            Assert.Null(DisplayPreferences.Load(path).Fullscreen); // nothing saved yet: use the project's setting
+            new DisplayPreferences { Fullscreen = true, WindowWidth = 1600, WindowHeight = 900 }.Save(path);
+            var loaded = DisplayPreferences.Load(path);
+            Assert.True(loaded.Fullscreen);
+            Assert.Equal(1600, loaded.WindowWidth);
+            Assert.EndsWith(Path.Combine("doopGames", "games", "My Game_ 2", "display.json"), DisplayPreferences.PathFor("My Game: 2"));
+        }
+        finally { try { Directory.Delete(Path.GetDirectoryName(path)!, true); } catch { } }
+    }
+
+    [Fact]
+    public void Screen_does_nothing_without_a_game_window()
+    {
+        Screen.IsFullscreen = true; // e.g. in the editor
+        Assert.False(Screen.IsFullscreen);
+        Assert.Equal(Point.Zero, Screen.Size);
+    }
+}

@@ -186,6 +186,15 @@ dotnet publish src/DoopGames.Player -c Release -r win-x64 --self-contained -o bu
 
 Use `linux-x64`, `osx-arm64`, and so on for other systems. The player reads the window size, start scene and pixel-art setting from `project.doop`.
 
+### Fullscreen and screen sizes
+
+- **Fullscreen** is borderless, at the display's own resolution. It never switches the monitor's mode, so it suits handhelds (Steam Deck, ROG Ally) and high-resolution laptops.
+- **Switching:** players can switch with **F11** or **Alt+Enter**, and their choice is remembered for next time. Turn **Start fullscreen** on in Project Settings to begin in fullscreen.
+- **Keep shape** (on by default) keeps your game's width:height on every screen, with black bars where it doesn't fill, exactly as the editor's Game view shows it. Turn it off to let wider screens show more of the world.
+- **Mouse pointer:** hidden in fullscreen. Turn **Hide mouse** off for mouse-driven games.
+- **Scripts:** `Screen.IsFullscreen`, `Screen.ToggleFullscreen()`, `Screen.Size` and `Screen.GameArea`, for your own settings menus.
+- **Command line:** `DoopPlayer --fullscreen` or `--windowed` overrides the setting for one run.
+
 ## Repository layout
 
 ```

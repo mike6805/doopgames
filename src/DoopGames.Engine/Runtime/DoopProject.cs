@@ -21,6 +21,15 @@ public sealed class DoopProject
     public bool Fullscreen { get; set; }
     public bool AllowResize { get; set; } = true;
     public bool VSync { get; set; } = true;
+    /// <summary>
+    /// Keep the shape of WindowWidth x WindowHeight on any screen, with black bars where it doesn't fill
+    /// (what the editor's Game view shows). Off: wider or taller screens show more of the world.
+    /// </summary>
+    public bool KeepAspectRatio { get; set; } = true;
+    /// <summary>Let players switch fullscreen on and off with F11 or Alt+Enter.</summary>
+    public bool AllowFullscreenToggle { get; set; } = true;
+    /// <summary>Hide the mouse pointer in fullscreen (turn off for games played with the mouse).</summary>
+    public bool HideMouseInFullscreen { get; set; } = true;
     /// <summary>Use crisp nearest-neighbour sampling for pixel art.</summary>
     public bool PixelArt { get; set; }
     /// <summary>Show collider outlines and other gizmos in the running game (for debugging).</summary>

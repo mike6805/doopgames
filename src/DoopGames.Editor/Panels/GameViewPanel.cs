@@ -29,9 +29,11 @@ public sealed class GameViewPanel : Panel, IDisposable
     protected override void Draw()
     {
         var avail = ImGui.GetContentRegionAvail();
+        // Same rule as the built game: keep the project's shape with bars, or fill the space.
         float aspect = Ctx.Project is { } p ? p.WindowWidth / (float)Math.Max(1, p.WindowHeight) : 16f / 9f;
         var size = new Num.Vector2(avail.X, avail.X / aspect);
         if (size.Y > avail.Y) size = new Num.Vector2(avail.Y * aspect, avail.Y);
+        if (Ctx.Project is { KeepAspectRatio: false }) size = avail;
         size = new Num.Vector2(MathF.Max(1, MathF.Floor(size.X)), MathF.Max(1, MathF.Floor(size.Y)));
         _size = size.ToXna();
         _target.Ensure((int)size.X, (int)size.Y);
