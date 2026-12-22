@@ -90,7 +90,7 @@ Use **GameObject** to create a *Player (platformer)*, *Physics Box*, *Wall / Pla
 |---|---|
 | Sprite Renderer, Shape Renderer, Sprite Animator | Draw images, a single looping sprite-sheet animation, or solid shapes |
 | Animator | Plays an animation state machine (`.animator` file): idle, run, jump, and so on, switched by parameters. The Platformer and Top-Down controllers fill in `Speed`, `Grounded`, `VelocityY`, `Jump`, `MoveX` and `MoveY` for you |
-| Text Renderer | Text in any .ttf/.otf font, with alignment and a drop shadow. Make it a child of the Camera for a HUD |
+| Text Renderer | Text in any .ttf/.otf font, with alignment and a drop shadow. Make it a child of the Camera for a HUD. Write `Press [Jump] to start` and `[Jump]` shows the right button: a keycap, or the Xbox, PlayStation or Nintendo button, switching as soon as the player picks up a controller |
 | Tilemap, Tilemap Collider 2D | Levels painted from a tileset. The collider makes the tiles solid, merging them into few shapes |
 | Camera, Camera Follow | What the player sees, and keeping it on the player |
 | Rigidbody 2D, Box/Circle/Polygon Collider 2D | Physics: gravity, collisions, triggers |
@@ -121,7 +121,10 @@ public class Coin : Component
 
 - **Lifecycle**: `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`, `OnDestroy`
 - **Physics**: `OnCollisionEnter/Exit(Collision)`, `OnTriggerEnter/Exit(Collider2D)`, `Physics.Raycast(...)`
-- **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`
+- **Input**: `Input.IsDown(Keys.Space)`, `Input.GetAxis("Horizontal")`, `Input.GetButtonDown("Jump")`, `Input.MouseWorldPosition`.
+  - Built-in actions: Jump, Fire, Submit (Enter / pad A), Cancel (Esc / pad B) and Pause.
+  - Add your own with `Input.DefineAction("Punch").Add(Keys.J).Add(Buttons.X)`.
+  - `Input.ActiveDevice` is Keyboard or Gamepad, whichever the player touched last, and `Input.PadStyle` is Xbox, PlayStation or Nintendo.
 - **Music**: `Music.Play("Assets/Music/boss.ogg", fadeSeconds: 2)` crossfades to a track; `Music.Stop(1)`, `Music.Pause()`, `Music.Volume`, `Music.Muted`, `Music.Position`.
 - **Animation**: `animator.SetFloat("Speed", v)`, `SetBool`, `SetTrigger("Attack")`, `Play("Hurt")`, `CurrentState`, `StateChanged += (from, to) => ...`. An animation event named `DealDamage` with argument `10` calls `void DealDamage(int amount)` on any of the object's scripts. `animator.EventFired += e => ...` sees every event.
 - **Tiles and text**: `tilemap.SetTile(x, y, tile)`, `tilemap.WorldToCell(pos)`, `scoreText.Text = $"Coins: {score}"`

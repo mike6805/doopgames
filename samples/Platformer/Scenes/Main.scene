@@ -1760,7 +1760,7 @@
         {
           "type": "DoopGames.TextRenderer",
           "data": {
-            "Text": "Collect the coins,\nthen reach the flag!",
+            "Text": "Collect the coins,\nthen reach the flag!\n[Move] move   [Jump] jump",
             "FontSize": 22,
             "SortingLayer": 3,
             "Color": "#1E325AFF",

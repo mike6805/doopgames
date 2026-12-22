@@ -39,6 +39,19 @@ public static class Input
             _mouse = new MouseState(p.X, p.Y, _mouse.ScrollWheelValue, _mouse.LeftButton, _mouse.MiddleButton,
                 _mouse.RightButton, _mouse.XButton1, _mouse.XButton2, _mouse.HorizontalScrollWheelValue);
         try { _pad = Microsoft.Xna.Framework.Input.GamePad.GetState(PlayerIndex.One); } catch { _pad = default; }
+        if (_pad.IsConnected != _prevPad.IsConnected) DetectPadStyle();
+        UpdateActiveDevice();
+    }
+
+    /// <summary>
+    /// Feeds input in directly instead of reading the devices: for tests, replays and (later) network play.
+    /// The previous frame's state becomes the "before" for WasPressed.
+    /// </summary>
+    public static void SetState(KeyboardState keyboard, MouseState mouse, GamePadState pad)
+    {
+        _prevKb = _kb; _prevMouse = _mouse; _prevPad = _pad;
+        _kb = keyboard; _mouse = mouse; _pad = pad;
+        UpdateActiveDevice();
     }
 
     /// <summary>Forget all held keys (e.g. when play mode stops).</summary>
@@ -47,6 +60,72 @@ public static class Input
         _kb = _prevKb = default;
         _mouse = _prevMouse = default;
         _pad = _prevPad = default;
+    }
+
+    // ---- which device is in use -------------------------------------------------------
+
+    /// <summary>
+    /// The device the player last used: it switches as soon as they press a key, click or move the mouse, or touch the
+    /// controller. Button prompts follow it, so the game always shows the buttons the player is actually holding.
+    /// </summary>
+    public static InputDevice ActiveDevice { get; private set; } = InputDevice.Keyboard;
+
+    /// <summary>Xbox, PlayStation or Nintendo, from the controller's name (Xbox if unknown).</summary>
+    public static PadStyle PadStyle { get; set; } = PadStyle.Xbox;
+
+    /// <summary>Raised when <see cref="ActiveDevice"/> changes.</summary>
+    public static event Action<InputDevice>? ActiveDeviceChanged;
+
+    private static bool _deviceChosen;
+
+    private static void UpdateActiveDevice()
+    {
+        bool keyboard = _kb.GetPressedKeyCount() > 0 && !_kb.GetPressedKeys().SequenceEqual(_prevKb.GetPressedKeys())
+                        || _mouse.LeftButton == ButtonState.Pressed && _prevMouse.LeftButton != ButtonState.Pressed
+                        || _mouse.RightButton == ButtonState.Pressed && _prevMouse.RightButton != ButtonState.Pressed
+                        || Math.Abs(_mouse.X - _prevMouse.X) + Math.Abs(_mouse.Y - _prevMouse.Y) > 4 && _prevMouse != default;
+        bool pad = _pad.IsConnected && (PadButtonPressed()
+                   || _pad.ThumbSticks.Left.Length() > 0.5f || _pad.ThumbSticks.Right.Length() > 0.5f
+                   || _pad.Triggers.Left > 0.5f || _pad.Triggers.Right > 0.5f);
+        var next = ActiveDevice;
+        if (pad) next = InputDevice.Gamepad;
+        else if (keyboard) next = InputDevice.Keyboard;
+        else if (!_deviceChosen && _pad.IsConnected) next = InputDevice.Gamepad; // start on the pad if one is plugged in
+        _deviceChosen |= pad || keyboard;
+        if (next == ActiveDevice) return;
+        ActiveDevice = next;
+        ActiveDeviceChanged?.Invoke(next);
+    }
+
+    private static bool PadButtonPressed()
+    {
+        foreach (var b in AllPadButtons)
+            if (_pad.IsButtonDown(b) && !_prevPad.IsButtonDown(b)) return true;
+        return false;
+    }
+
+    private static readonly Buttons[] AllPadButtons =
+    {
+        Buttons.A, Buttons.B, Buttons.X, Buttons.Y, Buttons.Start, Buttons.Back, Buttons.LeftShoulder, Buttons.RightShoulder,
+        Buttons.LeftStick, Buttons.RightStick, Buttons.DPadUp, Buttons.DPadDown, Buttons.DPadLeft, Buttons.DPadRight,
+    };
+
+    private static void DetectPadStyle()
+    {
+        string name = "";
+        try { name = Microsoft.Xna.Framework.Input.GamePad.GetCapabilities(PlayerIndex.One).DisplayName ?? ""; } catch { }
+        PadStyle = PadStyleFromName(name);
+    }
+
+    /// <summary>Guesses the controller family from its name ("Xbox Wireless Controller", "DualSense", "Pro Controller"...).</summary>
+    public static PadStyle PadStyleFromName(string name)
+    {
+        var n = name.ToLowerInvariant();
+        if (n.Contains("playstation") || n.Contains("dualsense") || n.Contains("dualshock") || n.Contains("ps4") || n.Contains("ps5") || n.Contains("ps3"))
+            return PadStyle.PlayStation;
+        if (n.Contains("nintendo") || n.Contains("switch") || n.Contains("pro controller") || n.Contains("joy-con"))
+            return PadStyle.Nintendo;
+        return PadStyle.Xbox;
     }
 
     // ---- keyboard ---------------------------------------------------------------------
@@ -82,6 +161,7 @@ public static class Input
     public static GamePadState GamePad => _pad;
     public static bool IsDown(Buttons b) => _pad.IsButtonDown(b);
     public static bool WasPressed(Buttons b) => _pad.IsButtonDown(b) && !_prevPad.IsButtonDown(b);
+    public static bool WasReleased(Buttons b) => !_pad.IsButtonDown(b) && _prevPad.IsButtonDown(b);
 
     // ---- virtual axes and buttons -----------------------------------------------------
 
@@ -121,17 +201,57 @@ public static class Input
         return v.LengthSquared() > 1 ? Vector2.Normalize(v) : v;
     }
 
-    /// <summary>"Jump" (Space, W, Up, pad A) or "Fire" (left mouse, Left Ctrl, J, pad X), held down.</summary>
+    // ---- named actions ----------------------------------------------------------------
+
+    private static readonly Dictionary<string, InputAction> ActionTable = new(StringComparer.OrdinalIgnoreCase);
+
+    static Input() => ResetActions();
+
+    /// <summary>All the named actions: the built-in ones plus any added with <see cref="DefineAction"/>.</summary>
+    public static IReadOnlyCollection<InputAction> Actions => ActionTable.Values;
+
+    public static InputAction? GetAction(string name) => ActionTable.TryGetValue(name, out var a) ? a : null;
+
+    /// <summary>
+    /// Adds (or replaces) a named action, e.g.
+    /// <c>Input.DefineAction("Punch").Add(Keys.J).Add(Buttons.X);</c> then <c>Input.GetButtonDown("Punch")</c>.
+    /// Button prompts like "[Punch]" in a Text Renderer show its first key or pad button.
+    /// </summary>
+    public static InputAction DefineAction(string name)
+    {
+        var action = new InputAction(name);
+        ActionTable[name] = action;
+        return action;
+    }
+
+    /// <summary>Puts back the built-in actions, removing custom ones.</summary>
+    public static void ResetActions()
+    {
+        ActionTable.Clear();
+        DefineAction("Jump").Add(Keys.Space, Keys.W, Keys.Up).Add(Buttons.A);
+        DefineAction("Fire").Add(Keys.J, Keys.LeftControl).Add(MouseButton.Left).Add(Buttons.X);
+        DefineAction("Submit").Add(Keys.Enter, Keys.Space).Add(Buttons.A, Buttons.Start);
+        DefineAction("Cancel").Add(Keys.Escape, Keys.Back).Add(Buttons.B);
+        DefineAction("Pause").Add(Keys.Escape, Keys.P).Add(Buttons.Start);
+    }
+
+    /// <summary>
+    /// A named action is held down. Built in: "Jump" (Space, W, Up, pad A), "Fire" (J, Left Ctrl, left mouse, pad X),
+    /// "Submit" (Enter, Space, pad A), "Cancel" (Esc, Backspace, pad B), "Pause" (Esc, P, pad Start).
+    /// Add your own with <see cref="DefineAction"/>.
+    /// </summary>
     public static bool GetButton(string button) => CheckButton(button, IsDown, IsDown, IsDown);
 
     /// <summary>Like <see cref="GetButton"/> but only on the frame it went down.</summary>
     public static bool GetButtonDown(string button) => CheckButton(button, WasPressed, WasPressed, WasPressed);
 
-    private static bool CheckButton(string button, Func<Keys, bool> key, Func<MouseButton, bool> mouse, Func<Buttons, bool> pad) =>
-        button.ToLowerInvariant() switch
-        {
-            "jump" => key(Keys.Space) || key(Keys.W) || key(Keys.Up) || pad(Buttons.A),
-            "fire" => mouse(MouseButton.Left) || key(Keys.LeftControl) || key(Keys.J) || pad(Buttons.X),
-            _ => throw new ArgumentException($"Unknown button '{button}'. Use \"Jump\" or \"Fire\"."),
-        };
+    /// <summary>Like <see cref="GetButton"/> but only on the frame it was let go.</summary>
+    public static bool GetButtonUp(string button) => CheckButton(button, WasReleased, WasReleased, WasReleased);
+
+    private static bool CheckButton(string button, Func<Keys, bool> key, Func<MouseButton, bool> mouse, Func<Buttons, bool> pad)
+    {
+        if (!ActionTable.TryGetValue(button, out var action))
+            throw new ArgumentException($"Unknown button '{button}'. Known: {string.Join(", ", ActionTable.Keys)}. Add more with Input.DefineAction.");
+        return action.Keys.Any(key) || action.MouseButtons.Any(mouse) || action.PadButtons.Any(pad);
+    }
 }
